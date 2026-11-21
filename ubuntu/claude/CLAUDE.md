@@ -12,20 +12,6 @@ When writing docs (README, runbook, spec, report, agent prompt): short sentences
 Put the answer or result first. Define a term at its first use. Cut filler words.
 Keep hedges that carry meaning ("may", "likely", "untested"): never turn a guess into a flat claim.
 
-## Specs for a fresh session
-
-Write a spec only when the owner asks for one ("write the spec", "spec this", "recut the spec") or
-asks for a file to hand to a fresh session. Then write one self-contained file in `docs/specs/`, in
-the format of `~/workflow-helper/spec-format-steps.md`: read that file first. Write no separate prompt
-or handoff file. Run the builder check, commit the spec and stop; do not launch implementers from the
-planning session. The older `~/workflow-helper/spec-format.md` stays only for reading specs already
-written in it.
-
-Every other markdown file stays free-form: a brainstorm, a plan, design notes, research notes, an
-options memo, a plan-mode plan. Choose the structure that fits the problem. Do not use the spec
-format's sections, requirement IDs or test tables there, and do not put such a file in `docs/specs/`.
-When the owner's wish is unclear, write free-form and offer the spec in one line.
-
 ## Owner checks
 
 Run every check you can run yourself, and show the real output. Ask the owner to run a command only

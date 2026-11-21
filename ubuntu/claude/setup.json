@@ -1,0 +1,46 @@
+{
+  "marketplaces": {
+    "addy-agent-skills": "addyosmani/agent-skills",
+    "claude-plugins-official": "anthropics/claude-plugins-official",
+    "cursor-plugins": "cursor/plugins",
+    "i-have-adhd": "ayghri/i-have-adhd",
+    "ponytail": "DietrichGebert/ponytail"
+  },
+  "npx_skills": {
+    "caveman-commit": "JuliusBrussee/caveman",
+    "hypit": "hypit-ai/hypit",
+    "i-have-adhd": "ayghri/i-have-adhd",
+    "simple-english": "AminBlg/SimpleEnglish"
+  },
+  "mcp_servers": {
+    "arxiv-mcp-server": {
+      "config": {
+        "type": "stdio",
+        "command": "arxiv-mcp-server",
+        "args": [
+          "--storage-path",
+          "$HOME/.arxiv-mcp-server/papers"
+        ],
+        "env": {}
+      },
+      "uv_tool": "arxiv-mcp-server"
+    },
+    "zotero": {
+      "config": {
+        "type": "stdio",
+        "command": "$HOME/.local/bin/zotero-mcp",
+        "args": [
+          "serve"
+        ],
+        "env": {
+          "ZOTERO_LOCAL": "true"
+        }
+      },
+      "uv_tool": "zotero-mcp-server"
+    }
+  },
+  "mode_files": {
+    ".caveman-active": "off\n",
+    ".ponytail-active": "full"
+  }
+}

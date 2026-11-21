@@ -119,79 +119,6 @@ for path in (Path.home() / ".cursor/mcp.json", Path.home() / ".claude.json"):
 PY
 }
 
-# Fake a TTY when the Claude CLI refuses a non-interactive pipe.
-run_maybe_tty() {
-	if [ -t 0 ]; then
-		"$@"
-		return
-	fi
-	if command -v script >/dev/null; then
-		script -qefc "$*" /dev/null
-		return
-	fi
-	"$@"
-}
-
-# Copy the local caveman hook and status line script, link the user CLAUDE.md, and
-# wire them into ~/.claude/settings.json without duplicating a hook entry.
-install_claude_user_files() {
-	local hook_dst="$HOME/.claude/hooks/caveman.sh"
-	mkdir -p "$HOME/.claude/hooks"
-	cp "$REPO/ubuntu/claude/hooks/caveman.sh" "$hook_dst"
-	chmod +x "$hook_dst"
-	# A link keeps one source of truth. A copy drifts when someone edits the live file, and the next run erases those edits.
-	ln -sfn "$REPO/ubuntu/claude/CLAUDE.md" "$HOME/.claude/CLAUDE.md"
-	cp "$REPO/ubuntu/claude/statusline-command.sh" "$HOME/.claude/statusline-command.sh"
-	# The status line script parses its JSON input with jq.
-	command -v jq >/dev/null || sudo apt install -y jq
-	if [ ! -s "$HOME/.claude/.caveman-active" ]; then
-		printf 'full\n' >"$HOME/.claude/.caveman-active"
-	fi
-	python3 - "$hook_dst" <<'PY'
-import json
-import sys
-from pathlib import Path
-
-hook = sys.argv[1]
-settings_path = Path.home() / ".claude" / "settings.json"
-settings = {}
-if settings_path.exists() and settings_path.stat().st_size:
-    settings = json.loads(settings_path.read_text())
-hooks = settings.setdefault("hooks", {})
-
-
-def command_block(arg, status):
-    return {
-        "type": "command",
-        "command": f"bash {hook} {arg}",
-        "timeout": 5,
-        "statusMessage": status,
-    }
-
-
-def already(entries):
-    return "hooks/caveman.sh" in json.dumps(entries)
-
-
-session = hooks.setdefault("SessionStart", [])
-if not already(session):
-    session.append(
-        {
-            "matcher": "startup|resume|clear|compact",
-            "hooks": [command_block("session", "Loading caveman mode")],
-        }
-    )
-prompt = hooks.setdefault("UserPromptSubmit", [])
-if not already(prompt):
-    prompt.append({"hooks": [command_block("prompt", "caveman")]})
-settings["statusLine"] = {
-    "type": "command",
-    "command": f"bash {Path.home() / '.claude' / 'statusline-command.sh'}",
-}
-settings_path.write_text(json.dumps(settings, indent=2) + "\n")
-PY
-}
-
 ########################################################################## rtk
 if run_section rtk; then
 
@@ -268,18 +195,7 @@ if run_section skills; then
 	fi
 
 	if command -v claude >/dev/null; then
-		say "Installing Claude Code plugins"
-		# simple-english and i-have-adhd stay plugins. Caveman is a local
-		# hook (the plugin loads the whole skill pack). Context7 is MCP,
-		# wired above; the plugin would register a second server.
-		run_maybe_tty claude plugin marketplace add AminBlg/SimpleEnglish
-		run_maybe_tty claude plugin install simple-english@simple-english
-		run_maybe_tty claude plugin marketplace add ayghri/i-have-adhd
-		run_maybe_tty claude plugin install i-have-adhd@i-have-adhd
-		run_maybe_tty claude plugin marketplace add anthropics/claude-plugins-official
-		run_maybe_tty claude plugin install mattpocock-skills@claude-plugins-official
-
-		say "Installing pyright and the Claude pyright-lsp plugin"
+		say "Installing pyright for the Claude pyright-lsp plugin"
 		# The plugin turns on Claude's built-in LSP tool (definitions, references,
 		# call hierarchy) and sends pyright diagnostics after each edit. It runs
 		# pyright-langserver, which must be on the PATH of the shell that starts claude.
@@ -290,17 +206,18 @@ if run_section skills; then
 				echo "npm not on PATH, skipping pyright; install Node, then: npm install --global pyright"
 			fi
 		fi
-		run_maybe_tty claude plugin install pyright-lsp@claude-plugins-official
 
 		say "Removing Claude plugins the local hook and Context7 MCP replace"
 		for plugin in caveman@caveman context7@context7-marketplace; do
 			if claude plugin list 2>/dev/null | grep -q "$plugin"; then
-				run_maybe_tty claude plugin uninstall "$plugin" -y
+				claude plugin uninstall "$plugin" -y
 			fi
 		done
 
-		say "Installing Claude caveman hook and user CLAUDE.md"
-		install_claude_user_files
+		say "Installing the Claude setup from ubuntu/claude (plugins, settings, hooks, MCP servers)"
+		# The status line scripts parse their JSON input with jq.
+		command -v jq >/dev/null || sudo apt install -y jq
+		python3 "$REPO/ubuntu/claude/sync.py" install
 	else
 		echo "claude CLI not on PATH, skipping Claude plugins"
 	fi

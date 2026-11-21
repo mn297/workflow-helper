@@ -10,11 +10,37 @@ git config --global alias.lol "log --oneline --graph --decorate --all"
 
 ## Claude / Codex / Cursor
 
+On a new machine, after `git pull`:
+
 ```bash
 ~/workflow-helper/ubuntu/setup-llm.sh
 ```
 
-Installs [SimpleEnglish](https://github.com/AminBlg/SimpleEnglish), [i-have-adhd](https://github.com/ayghri/i-have-adhd), and [Context7](https://github.com/upstash/context7) (`ctx7` CLI + MCP), then links the repo skills in [`skills/`](skills/) (docstring summaries, explaining new topics, paper rewrite, grounded primer, human maintainer pass, project docs layout, explainer films, archiving old docs, companion mode, manual how-to recipes, guided labs, robotics notation). [Caveman](https://github.com/JuliusBrussee/caveman) skills install for Cursor and Codex. Claude Code gets `caveman-commit` plus the local hook in [`ubuntu/claude/hooks/caveman.sh`](ubuntu/claude/hooks/caveman.sh), not the caveman plugin. It also installs the status line [`ubuntu/claude/statusline-command.sh`](ubuntu/claude/statusline-command.sh): `Opus | 45k/1.0M ctx | xhigh`. Claude plugins are simple-english, i-have-adhd, mattpocock-skills, and pyright-lsp. pyright-lsp turns on Claude's built-in `LSP` tool (definitions, references, call hierarchy, and pyright errors after each edit); the script installs its `pyright-langserver` with `npm install --global pyright`. [`ubuntu/claude/CLAUDE.md`](ubuntu/claude/CLAUDE.md) makes it the first tool for code questions. Context7 on Claude is MCP only. Set `CONTEXT7_API_KEY` or reuse the key already in `~/.cursor/mcp.json` / `~/.claude.json`. [RTK](https://github.com/rtk-ai/rtk) is optional.
+It installs the skill packs for Claude Code, Cursor and Codex: [SimpleEnglish](https://github.com/AminBlg/SimpleEnglish), [i-have-adhd](https://github.com/ayghri/i-have-adhd), [Context7](https://github.com/upstash/context7) (`ctx7` CLI + MCP) and the [Caveman](https://github.com/JuliusBrussee/caveman) skills (Claude Code gets only `caveman-commit`). It links the repo skills in [`skills/`](skills/) into all three. Then it rebuilds the Claude Code setup with `ubuntu/claude/sync.py install`.
+
+### Claude Code setup: `ubuntu/claude/sync.py`
+
+[`ubuntu/claude/`](ubuntu/claude/) holds the whole Claude Code setup of the main machine. `install` rebuilds it on any machine. `capture` saves the current one.
+
+| Command | What it does |
+|---|---|
+| `python3 ubuntu/claude/sync.py capture` | Copies this machine's setup into the repo. Run it after you change plugins, settings, hooks or MCP servers, then commit |
+| `python3 ubuntu/claude/sync.py install` | Rebuilds the setup: links the files, adds the marketplaces, installs plugins, skills and MCP servers, writes `settings.json` |
+| either one with `--dry-run` | Prints the steps and changes nothing |
+
+What the repo holds:
+
+- `settings.json`: plugins (on and off), marketplaces, hooks, permissions, model, effort and status lines. The home folder is written as `$HOME`.
+- `setup.json`: plugin marketplaces, MCP servers with the `uv tool` that provides each, third-party skills with their source, and the caveman and ponytail mode files.
+- `CLAUDE.md`, `hooks/`, `commands/` and the two status line scripts. `install` links them into `~/.claude`, so an edit in `~/.claude` is an edit here. Commit it.
+
+`capture` also moves a skill that exists only in `~/.claude/skills` or `~/.agents/skills` into [`skills/`](skills/) and links it back. It refuses to write a file that holds an email address or a secret.
+
+Not synced: login, chat history, project memory, the account skills Claude Code syncs from claude.ai, marketplaces that live in a local folder, and MCP servers that hold a key. Context7 holds a key, so `setup-llm.sh` wires it from `CONTEXT7_API_KEY` or the key already in `~/.cursor/mcp.json` / `~/.claude.json`.
+
+`install` also installs the plugins that are switched off, so `claude plugin enable` works later. It keeps settings keys the repo does not name. pyright-lsp needs `pyright-langserver`; `setup-llm.sh` installs it with `npm install --global pyright`. [RTK](https://github.com/rtk-ai/rtk) is optional.
+
+Tests: `python3 -m unittest discover -s ubuntu/claude -p 'test_*.py'`.
 
 ```bash
 ./ubuntu/setup-llm.sh          # skills / plugins (default)
