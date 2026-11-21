@@ -6,9 +6,10 @@ description: >
   choosing one, code that reads state never writes it, hard limits as filters
   before one cost, one frame or unit system between functions, values that
   mean all they say, the plan kept apart from running it, and names that read
-  without a guide. Use when you propose a new function, helper or API, name a
-  parameter or a concept, or sketch code in chat. Not for my own drafts: those
-  keep my decomposition.
+  without a guide. Companion-only: use it only when the mn-companion skill
+  points here or I name mn-code-shape. Not for ordinary coding sessions, and
+  not for my own drafts: those keep my decomposition.
+disable-model-invocation: true
 compatibility: claude-code cursor codex gemini-cli opencode
 metadata:
   tags: "Functions, Design, Python"
