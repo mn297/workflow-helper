@@ -73,11 +73,13 @@ Run this in a terminal:
 gpuclean
 ```
 
-`gpuclean` runs [`gpu_clean.py`](gpu_clean.py). It does three things:
+`gpuclean` runs [`gpu_clean.py`](gpu_clean.py). It does five things:
 
 1. It finds orphan headless browsers: headless Chrome or Chromium whose test script died, so systemd adopted them. They use RAM, not the GPU. One prompt kills them all (default yes).
-2. It measures for 3 seconds how much of the Radeon's graphics engine each app uses.
-3. For each app at 10 % or more, it asks y/N (default no):
+2. It finds stale files in `/tmp`. `/tmp` is a tmpfs: its files live in RAM. A file is stale when it holds 100 MiB or more, nobody wrote to it for 24 hours, and none of your processes has it open. It asks y/N for each file (default no).
+3. It names each browser or Electron app that draws on the CPU. See [When one browser is slow](#when-one-browser-is-slow).
+4. It measures for 3 seconds how much of the Radeon's graphics engine each app uses.
+5. For each app at 10 % or more, it asks y/N (default no):
 
 | Busy app | What `gpuclean` does |
 |---|---|
@@ -101,3 +103,27 @@ python3 ~/workflow-helper/ubuntu/gpu_load.py 3     # per-app share of every GPU 
 ```bash
 echo "alias gpuclean='python3 ~/workflow-helper/ubuntu/gpu_clean.py'" >> ~/.bashrc
 ```
+
+## When one browser is slow
+
+A Chromium-based browser (Opera, Chromium, Chrome, Brave) or an Electron app can lose GPU drawing and keep running. Its GPU process fails at start, and the CPU then draws every window. At 6144×3456 that is slow. The app shows no error, and it uses 0 % of the Radeon, so the busy list does not show it. `gpuclean` names each app in this state.
+
+Check by hand:
+
+```bash
+ps -eo args | grep -- '--type=gpu-process' | grep -- '--use-gl=disabled'     # one line per app that draws on the CPU
+journalctl --user -b | grep -E 'Requested GL implementation|Exiting GPU process'
+```
+
+The usual cause is a launch flag in the app's launcher, a `.desktop` file in `~/.local/share/applications/`. This repo does not write those files. A dock click on a running app only focuses its window. To apply a launcher change, quit the app, then start it.
+
+Measured on this machine, with both monitors on the Radeon:
+
+| Browser and launch flags | Result |
+|---|---|
+| Opera 140, `--ozone-platform=wayland --use-gl=egl` | The GPU process exits: Opera 140 does not accept `--use-gl=egl`. 36 of 41 tabs drew on the CPU. |
+| Opera 140, `--ozone-platform=wayland` | Hardware drawing on the Radeon. 0 of 26 tabs drew on the CPU. |
+| Chromium, X11 on the 5070 Ti (the offload variables) | 46 to 59 frames per second in 4 runs. Xwayland uses 65 to 95 % of the Radeon to copy each frame from the 5070 Ti. |
+| Chromium, `--ozone-platform=wayland` on the Radeon | 56 to 60 frames per second in 3 runs. Chromium uses 28 % of the Radeon. |
+
+The Chromium test is one maximised window with a light full-window animation. Heavy WebGL pages are untested and may run better on the 5070 Ti.

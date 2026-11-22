@@ -1,10 +1,14 @@
-"""Unclog a slow desktop: reap orphan headless browsers, then free the busiest iGPU clients.
+"""Unclog a slow desktop: reap orphan browsers and stale /tmp files, then free busy iGPU clients.
 
   python3 ~/workflow-helper/ubuntu/gpu_clean.py [seconds]      default 3, the iGPU sample length
 
 Both monitors hang off the iGPU, so one client that keeps its gfx queue full stalls every
 window. An orphan is a headless Chrome or Chromium whose driver script died, so the user's
-systemd adopted it; one prompt kills them all. Then each iGPU client at OFFER or more gets
+systemd adopted it; one prompt kills them all. /tmp is a tmpfs, so a forgotten log there holds
+RAM until someone deletes it: each file of STALE_MIB or more that nobody wrote for STALE_H and no
+process has open gets a y/N prompt. A Chromium or Electron app whose GPU process failed to start
+draws every window on the CPU and so never shows in the iGPU list; the script names it. Then each
+iGPU client at OFFER or more gets
 a y/N prompt: a Chromium or Electron GPU process is restarted (the browser process launches a
 new one and the windows redraw), a media player is closed. Xwayland and gnome-shell cannot be
 restarted here, so for them the script names the apps that drive their load.
@@ -12,6 +16,7 @@ restarted here, so for them the script names the apps that drive their load.
 
 import os
 import signal
+import stat
 import subprocess
 import sys
 import time
@@ -22,6 +27,8 @@ from gpu_load import sample
 OFFER = 10.0  # % of the iGPU gfx engine; restarting a client below this frees little
 BROWSERS = {"chrome", "chromium", "chromium-browser", "headless_shell"}
 PLAYERS = {"vlc", "spotify", "totem", "mpv", "celluloid"}
+STALE_MIB = 100  # MiB of RAM; a smaller file frees too little to earn a prompt
+STALE_H = 24  # h since the last write; a younger file may belong to a job that still runs
 
 
 def procs() -> dict:
@@ -71,6 +78,44 @@ def tree_gib(ps: dict, roots: list) -> float:
         tree |= kids
         grown = bool(kids)
     return sum(map(pss_kb, tree)) / 2**20
+
+
+def cpu_drawn(ps: dict) -> list:
+    # Chromium restarts a GPU process that failed to initialise with --use-gl=disabled.
+    return sorted({Path(a[0]).name for a, _ in ps.values()
+                   if "--type=gpu-process" in a and "--use-gl=disabled" in a})
+
+
+def tmp_in_ram() -> bool:
+    mounts = Path("/proc/mounts").read_text().splitlines()
+    return any(x.split()[1:3] == ["/tmp", "tmpfs"] for x in mounts)
+
+
+def stale(root: str = "/tmp") -> list:
+    held = set()
+    for pid in filter(str.isdigit, os.listdir("/proc")):
+        try:
+            fds = os.listdir(f"/proc/{pid}/fd")
+        except OSError:
+            continue
+        for fd in fds:
+            try:
+                held.add(os.readlink(f"/proc/{pid}/fd/{fd}"))
+            except OSError:
+                pass
+    dev, old, found = os.stat(root).st_dev, time.time() - STALE_H * 3600, []
+    for folder, _, names in os.walk(root):
+        for n in names:
+            path = os.path.join(folder, n)
+            try:
+                st = os.lstat(path)
+            except OSError:
+                continue
+            ram = st.st_blocks * 512  # bytes; st_size also counts the holes of a sparse file
+            if (stat.S_ISREG(st.st_mode) and st.st_dev == dev and st.st_uid == os.getuid()
+                    and ram >= STALE_MIB * 2**20 and st.st_mtime < old and path not in held):
+                found.append((ram, st.st_mtime, path))
+    return sorted(found, reverse=True)
 
 
 def alive(pid: int) -> bool:
@@ -141,6 +186,18 @@ def main() -> None:
             stop(dead)
     else:
         print("No orphan headless browsers.")
+
+    old = stale() if tmp_in_ram() else []
+    if not old:
+        print(f"No stale files of {STALE_MIB} MiB or more in /tmp.")
+    for ram, mtime, path in old:
+        days = (time.time() - mtime) / 86400
+        if ask(f"Delete {path} ({ram / 2**30:.1f} GiB of RAM, last written {days:.0f} d ago)?"):
+            os.remove(path)
+
+    for name in cpu_drawn(ps):
+        print(f"{name} draws its windows on the CPU: its GPU process failed to start. Look for"
+              " 'Exiting GPU process' in `journalctl --user -b` and for a bad flag in its launcher.")
 
     print(f"\niGPU gfx share over {dt:g} s:")
     rows = igpu(dt)
