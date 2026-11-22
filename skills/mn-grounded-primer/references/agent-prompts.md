@@ -54,8 +54,9 @@ contractions. Math in Markdown with $...$ and $$...$$. Each chapter 1,500 to
 3,500 words.
 
 Follow the eight-section chapter shape exactly (why this matters here,
-concepts from scratch, pen-and-paper derivation with a tiny worked example
-in real numbers, "in our code" with file:line references you verified by
+concepts from scratch that end on a "People confuse" line, pen-and-paper
+derivation with a tiny worked example in real numbers that opens on a
+"Predict" question, "in our code" with file:line references you verified by
 reading the file, "in other tools", one numpy snippet under 50 lines that
 prints the worked numbers, three exercises with answers, further reading as
 names only). Where chapters share an equation, use this form and these

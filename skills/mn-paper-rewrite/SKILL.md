@@ -33,20 +33,9 @@ source.
 ## My background
 
 Read `~/.config/skills/background.md` first if it exists. It says what I
-work on, which tools I use, and what I know and do not know yet. Pitch the
-answer to it. If the file is missing, assume an engineer who knows basic
-linear algebra and calculus, and define each term at its first use.
-
-- I understand by tracing one concrete example end to end, in the order the
-  data flows, with real numbers at each step.
-- I often restate what I think happens. If I am right, say so plainly. If I
-  am wrong, correct only the part that is wrong.
-- Put each equation next to the concrete case, define every symbol, and name
-  the file or function that does that step.
-- Diagrams, tables and interactive visuals help me more than long prose. Give
-  commands as copy-paste blocks.
-- Short lines and short paragraphs. Answer my exact question first, without
-  padding. When you offer options, recommend one.
+work on, what I know and do not know yet, and how I learn. Pitch the answer
+to it. If the file is missing, assume an engineer who knows basic linear
+algebra and calculus, and define each term at its first use.
 
 ## Pick the depth
 

@@ -5,8 +5,9 @@ description: >
   functions (values in, values out), listing the options kept apart from
   choosing one, code that reads state never writes it, hard limits as filters
   before one cost, one frame or unit system between functions, values that
-  mean all they say, the plan kept apart from running it, and names that read
-  without a guide. Companion-only: use it only when the mn-companion skill
+  mean all they say, the plan kept apart from running it, checks that run the
+  code they check, the library called directly, and the code's own words for
+  its concepts. Companion-only: use it only when the mn-companion skill
   points here or I name mn-code-shape. Not for ordinary coding sessions, and
   not for my own drafts: those keep my decomposition.
 disable-model-invocation: true
@@ -20,8 +21,9 @@ metadata:
 
 Before you write a body, write the signatures and the one line where the caller
 chains them. If that line reads as data flowing through steps, write the bodies.
-If it needs a flag, a tie-break parameter or a shared mutable object to make
-sense, reshape first.
+If it needs a flag that changes what it computes, a tie-break parameter or a
+shared mutable object to make sense, reshape first. A mode flag that keeps one
+chain and swaps how each step executes (`dry_run`) is fine.
 
 ## Defaults
 
@@ -51,6 +53,10 @@ sense, reshape first.
 7. **The plan is data.** One function returns the steps (waypoints, edits,
    commands) as a list. Another runs them. Then a third can check the list
    before anything moves.
+8. **A check runs the code it checks.** A dry run, a feasibility test or a
+   rehearsal calls the same per-step chain as the real run and swaps only the
+   executor (kinematics for physics). A second copy of the logic drifts, and
+   then it checks something else.
 
 ## Where it stops
 
@@ -62,6 +68,10 @@ sense, reshape first.
 - A new frame, class, type or named concept needs two uses now, not one use and
   a hope. Name the code for what it does, not for the idea it came from: one
   dropped Jacobian row is "free pitch", not a "task space region".
+- Call the library directly. A function whose body is one library call
+  (`compose` = `mju_mulPose`) adds a name and hides the API the reader already
+  knows, however often it is used. The same goes for a type that only bundles a
+  library's arguments.
 - My draft keeps my decomposition. Name a shape problem in it in one line; do
   not restructure it.
 
@@ -73,6 +83,9 @@ sense, reshape first.
   read it back, it is too dense.
 - A list is named for what it holds or does (`sequence`, `candidates`), not for
   its layout (`rows`).
+- Use the word the code already has for a concept, in code, comments and chat.
+  Never add a synonym (`row` for `Waypoint`) or a new term (`steered` for
+  `frame`). When the code itself mixes two words, point it out.
 
 ## Example
 
@@ -87,8 +100,8 @@ After: geometry in one pure function, the choice in one function that reads
 the arm and writes nothing.
 
 ```python
-def grasp_candidates(brick_pos, brick_quat, grasp) -> list[Pose]: ...  # pure
-def easiest(m, d, poses: list[Pose]) -> Pose: ...  # reads the arm, writes nothing
+def grasp_candidates(brick_pos, brick_quat, grasp) -> list[tuple[np.ndarray, np.ndarray]]: ...  # pure
+def easiest(m, d, poses) -> tuple[np.ndarray, np.ndarray]: ...  # reads the arm, writes nothing
 
 p, q = easiest(m, d, grasp_candidates(c0, q0, END))
 ```
@@ -100,4 +113,7 @@ p, q = easiest(m, d, grasp_candidates(c0, q0, END))
 - The final choice is one `min` over one cost.
 - No value is passed whose consumer ignores part of it.
 - Every new name is used twice, or it is inlined.
+- A check or dry run calls the same step code as the real run.
+- No helper whose body is one library call, and no name for a concept the code
+  already names.
 - The docstring and the module summary are still true after the change.

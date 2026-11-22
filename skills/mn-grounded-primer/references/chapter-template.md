@@ -13,12 +13,16 @@ the reader keeps hearing about (the other engine, the other library).
 ## 2. Concepts from scratch
 Define every term at first use, in one sentence each, before any equation
 uses it. Build only on earlier chapters. No forward references except
-"chapter NN defines X" where chapter NN really does.
+"chapter NN defines X" where chapter NN really does. End on one line,
+**People confuse:** the wrong model readers bring to this concept, then the
+right one.
 
 ## 3. Pen-and-paper derivation
 One derivation, every step shown. Then a tiny worked example with real
-numbers (a 1-DOF system, a 2-link chain, a 3-body tree). The reader must be
-able to redo it on one sheet of paper.
+numbers (a 1-DOF system, a 2-link chain, a 3-body tree). Open the example on
+one line, **Predict:** a question its numbers answer (a sign, a size, which
+term wins), and answer it after the last step. The reader must be able to redo
+it on one sheet of paper.
 
 ## 4. In our code
 Where the formula lives: `../<dir>/file.py:line-line` or
