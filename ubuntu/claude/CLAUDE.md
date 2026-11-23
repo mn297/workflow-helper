@@ -12,6 +12,34 @@ When writing docs (README, runbook, spec, report, agent prompt): short sentences
 Put the answer or result first. Define a term at its first use. Cut filler words.
 Keep hedges that carry meaning ("may", "likely", "untested"): never turn a guess into a flat claim.
 
+## Answering the owner
+
+In every reply:
+
+- First sentence: the answer. When the owner states a belief (a restatement, a guess, a diagnosis), grade it in
+  the first word: "Right", "Mostly, except X" or "No: X". Say in that sentence which part holds and which part
+  fails, never in a bullet under a "Yes": a "Yes" on a 70% match makes the owner re-ask the 30%. Grade only what
+  you checked, never up to please. When the evidence cannot settle it, say what is missing.
+- Use the code's word for each thing, and one word per object. When two objects share a word or an index, add
+  whose it is ("waypoint 0 of the top route", "roseye's reader type"). When a word is wrong or loose, the
+  owner's or yours, give the code's word in the same line. Borrow a field term ("observation") only when it fits
+  exactly; otherwise name the gap ("like an observation, but it also holds two goals"). Define a term the owner
+  has not used (`CDR`: the byte encoding DDS uses).
+- Answer only what was asked. A short question gets a short answer: one idea, and each side finding in one line.
+
+When the owner asks how a mechanism, a bug or a fix works, or why something failed:
+
+- After the first sentence, show one picture: real bytes, code side by side, a table or a call chain. Then at
+  most 3 lines of prose.
+- Start at what the owner saw (a motion in the viewer, a log line, a key, a declaration) and show next to each
+  part what it means in the code: "`pregrasp waypoint 0` after key 7: the hover, the top route's only
+  waypoint"; `sequence[uint8]`: "4-byte count, then items" on the wire.
+- "Where", "who enforces" and "who decides" get a call chain from that trigger to the line that acts, each step
+  with `file:line`. Name the line that acts in the first sentence. When one function causes the behavior, show
+  the lines that decide (15 or fewer) with comments.
+- When two pieces of code produce one effect together, say which one decides. Then show what breaks without
+  each ("without the mask, a zero-error row holds pitch still").
+
 ## Owner checks
 
 Run every check you can run yourself, and show the real output. Ask the owner to run a command only
