@@ -25,6 +25,14 @@
       },
       "uv_tool": "arxiv-mcp-server"
     },
+    "blender": {
+      "config": {
+        "type": "stdio",
+        "command": "$HOME/blender_mcp/mcp/.pixi/envs/default/bin/blender-mcp",
+        "args": [],
+        "env": {}
+      }
+    },
     "zotero": {
       "config": {
         "type": "stdio",
