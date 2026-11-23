@@ -4,8 +4,10 @@ description: >
   Explain a concept, paper, method, pipeline or tool internal that is new to
   the user, in chat, in three views: what it is (contract), how it works (a
   mechanism traced step by step with real numbers) and how to work with it
-  (recipe). Use when the user asks to understand an unfamiliar idea ("help me
-  understand", "I don't get it", "walk me through", "how does X work"). For a
+  (recipe). For software, the trace goes down to the mechanism: objects and
+  owners, the real call chain, threads, and the bytes at each hop. Use when the
+  user asks to understand an unfamiliar idea ("help me understand", "I don't
+  get it", "walk me through", "how does X work"). For a
   paper (plain notes, a trace of its pipeline, or a full rewrite), use
   mn-paper-rewrite.
 disable-model-invocation: true
@@ -65,6 +67,8 @@ makes each step happen.
 Trace the running case through the whole chain before you generalise. When
 something fails, find the first step where the chain breaks and show the
 number that crosses the line there. Tie every fact to the step it drives.
+For software, take each step down to the mechanism: see Software internals
+below.
 
 ### 3. Recipe: how do I work with it?
 
@@ -85,6 +89,64 @@ number that crosses the line there. Tie every fact to the step it drives.
 A concept with no command still has a recipe: the steps that apply it to a new
 case on paper, and the check (a unit, a limiting case, a known answer).
 
+## Software internals
+
+When the thing is software (a library, middleware, a runtime, a driver), the
+trace goes down to the mechanism: which component performs which operation,
+through which function, on which object or buffer, and what happens next.
+The test: I could open the source at each step, set a breakpoint there, and
+write a toy version. "DDS sends the message" is a summary, not a step. Break
+it open.
+
+This sets the depth, not the length. A narrow question gets fewer steps, each
+at this depth.
+
+- **Start from execution.** The start state is the running program: the
+  processes and threads, the libraries loaded, and the objects built before
+  the operation, in the order their constructors or init calls run.
+- **Name each object.** In the contract, give each important object its C or
+  C++ type, who creates and owns it, where it lives (stack, heap, memory the
+  middleware manages), what links it to other objects, how its lifetime
+  ends, and whether threads or processes share it. Say which kind of thing
+  it is: an object, a pointer, an integer handle, a buffer or serialized
+  bytes.
+- **Map each abstraction.** Ladder each high-level name down to the entities
+  that implement it, and label each link: owns, points to, maps to or calls.
+  For example, a ROS 2 node is an `rclcpp::Node`. Its `NodeBase` holds a
+  shared pointer to an `rcl_node_t`, which holds an `rmw_node_t`. Since ROS 2
+  Foxy, the DDS participant belongs to the context, so all nodes in one
+  context share it.
+- **Name the real calls.** Each trace step names the function that runs,
+  layer by layer: `rclcpp::Publisher::publish()` → `rcl_publish()` →
+  `rmw_publish()` → the DDS write, which serializes to CDR → RTPS over UDP.
+  Mark each chain `exact` (read in the source or caught in a debugger) or
+  `conceptual` (simplified), and say what a conceptual chain skips.
+- **Show the data at each hop.** Its form (a C++ object, a buffer, bytes),
+  whether the hop passes a pointer, a reference or a copy, which function
+  converts it, and where memory is allocated or copied. Show a few bytes in
+  hex when the format matters.
+- **Follow both ends.** Trace the unit from sender to receiver: application
+  object, library, middleware buffer, serialization, OS transport, receiver
+  middleware, deserialization, new object, callback. Name the thread that
+  runs each step.
+- **Close with teardown.** The end state says who destroys each object and
+  frees each buffer, and in what order.
+- **Draw one end-to-end diagram.** End the trace with one ASCII diagram that
+  joins the calls, the threads and the data form at each hop.
+
+Blurring these pairs makes an explanation wrong, not only vague. Keep them
+apart:
+
+- one node and one OS process;
+- a C++ pointer and a middleware entity handle;
+- intra-process and inter-process communication;
+- the logical data and its serialized bytes;
+- a middleware receive thread and the executor thread that runs my callback;
+- a copy and a zero-copy or loaned-message path.
+
+Say when the behavior depends on the library version, the configuration, the
+QoS or the implementation (Cyclone DDS or Fast DDS), and which one you read.
+
 ## Writing
 
 - Open with one or two bolded sentences that answer my exact question and
@@ -99,6 +161,9 @@ case on paper, and the check (a unit, a limiting case, a known answer).
 - Use tables for comparisons, with one sentence before on how to read them and
   the takeaway after. Use diagrams where a picture shows the flow. Keep
   paragraphs to 2–4 sentences and bullets one level deep.
+- For software, show the real thing: a short, realistic code snippet, the
+  struct with its fields, the call stack, an ASCII memory layout. An analogy
+  may open a section, but it never stands in for the mechanism.
 - Label any invented example as illustrative. When explaining a document,
   point to where each claim comes from (section, figure, table).
 
@@ -115,5 +180,6 @@ case on paper, and the check (a unit, a limiting case, a known answer).
 
 Before sending, check that the views agree: every quantity in the trace
 appears in the contract, and every knob in the recipe names the trace step it
-changes. Then reread the answer as someone new to the topic and rewrite any
-sentence that needs a second read.
+changes. For software, every trace step names a function, the object or
+buffer it acts on, and its thread. Then reread the answer as someone new to
+the topic and rewrite any sentence that needs a second read.

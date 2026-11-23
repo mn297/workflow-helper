@@ -58,17 +58,26 @@ to whom at a glance.
   diagram shows only `ID short-name rate`. Everything else about the data goes
   in its data dictionary row. Merged or fanned arrows hide who talks to whom.
 - **Every row of the data dictionary is complete:** carrier (topic, function
-  call, queue, return value, socket), type, shape and dtype, size per message,
-  contents (fields with units, frame and clock), rate on each target the user
-  runs (robot, sim, bag), meaning (one plain sentence: what this tells the
-  receiver), and grade. A value nobody knows is written `unchecked`, never
-  guessed.
+  call, queue, return value, socket), crossing (a pointer within one process,
+  a loaned message, or a serialized CDR copy), type, shape and dtype, size
+  per message, contents (fields with units, frame and clock), rate on each
+  target the user runs (robot, sim, bag), meaning (one plain sentence: what
+  this tells the receiver), and grade. A value nobody knows is written
+  `unchecked`, never guessed.
 - **Draw a library as its own box** when the user asks what goes in and what
   comes back. Its calls and its return values become arrows with IDs, so its
   contract sits in the data dictionary like any topic.
 - **Grade each fact.** `measured` (a run, a bag, a log), `read` (code or docs,
   with the file), `planned` (from a spec or this conversation), `unchecked`.
   The close lists what is `unchecked`.
+- **A band is an OS process, not a node.** Several nodes can share one
+  process (a component container), and nodes in one process may talk
+  intra-process. Say which, because it decides whether a message is copied
+  or serialized at all.
+- **Keep the threads apart.** The middleware receive thread that takes a
+  sample off the wire is not the executor thread that runs the callback. Draw
+  them as separate boxes when the hand-off matters: queue depth, latency, a
+  callback that blocks.
 - **Name the integration shape** of each new part, because it decides what
   "publishes back" means: a library called in-process (returns values, puts
   nothing on the wire), a node (publishes topics and TF), a relay (copies
@@ -81,6 +90,9 @@ to whom at a glance.
 - **Answer the user's own questions first.** Users ask in fragments ("per time
   step or per lidar frame?", "how is it rendered?"). Each fragment gets a direct
   answer that cites the arrow IDs, before the figures.
+- **Zoom into one arrow on request.** When the user asks what happens inside
+  one arrow (which functions run, what bytes go out), trace it with the
+  "Software internals" section of `../mn-explaining-new-topics/SKILL.md`.
 
 ## Steps
 
@@ -158,7 +170,7 @@ S3 other ───E7──┘  │   thread T1,          thread T1, 10 Hz timer 
 
 ### Data dictionary columns
 
-| E | From → to | Carrier | Type, shape, dtype, size | Contents: fields, units, frame, clock | Rate (robot / sim) | Meaning | Grade |
+| E | From → to | Carrier, crossing | Type, shape, dtype, size | Contents: fields, units, frame, clock | Rate (robot / sim) | Meaning | Grade |
 |---|---|---|---|---|---|---|---|
 
 ### Component card columns

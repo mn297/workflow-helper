@@ -34,6 +34,10 @@ for me to read, so the page leads with figures.
   - `unchecked`: say so in the text.
 - **Exact names.** Write IDs as the system prints them: `0a:00.0`, `1-2:1.0`,
   `usb1`, major/minor numbers, thread names, file paths.
+- **No black boxes.** "The driver hands it to the kernel" is not a hop. Each
+  hop names the function that runs, the object or buffer it acts on, and the
+  thread or context (process, kernel thread, interrupt) that runs it, or
+  says `unchecked`.
 - **Hands off.** Read state; never stop, restart or reconfigure a process or
   service the user started. Before freeing a port or killing a pid, confirm
   you started it.
@@ -63,14 +67,14 @@ for me to read, so the page leads with figures.
    | Figure | Answers | Shape |
    |---|---|---|
    | Topology | Where is the device physically? | Bus tree, CPU to device. PCI addresses, USB bus and port. Labeled arrows for MMIO, interrupts (MSI-X), DMA. |
-   | One object, many names | What is this file or ID? | Left-to-right ladder from the hardware ID to the handle the app opens. Brackets mark hardware, kernel, daemon, and virtual names. |
+   | One object, many names | What is this file or ID? | Left-to-right ladder from the hardware ID to the handle the app opens. Brackets mark hardware, kernel, daemon, and virtual names. Each name says what it is: a hardware ID, a kernel object, a file descriptor, a pointer in the process, a daemon handle. |
    | Inventory table | How many devices are there? | Every sibling object of the same kind, and which one is on the path. |
    | Discovery chain | How does layer A find layer B? | Top-to-bottom steps. The **match key** on each arrow: PCI class or vendor:device ID, USB interface class, modalias, uevent subsystem, the daemon's monitor filter. |
    | Process and thread map | Who talks to whom? | One band per process and one for the kernel. Threads inside, with scheduling policy. The hand-off on each crossing: mmap, shared memory, eventfd, socket, queue. |
-   | Setup sequence | What happens on plug-in or open? | Lifelines from device to app. A divider between "device appears" and "app opens it". |
+   | Setup sequence | What happens on plug-in, open and close? | Lifelines from device to app. Dividers between "device appears", "app opens it" and "app closes it". The close part shows who frees each buffer and handle. |
    | Steady-state sequence | What happens per running unit? | Lifelines again. Each clock is a frame: "every 1 ms", "per buffer", "when a transfer completes". |
    | Call stacks | Which function calls which? | One column per thread, caller on top, the caught frame highlighted, a grade badge per column. |
-   | Sizes and formats | What shape is the data at each hop? | Table: hop, unit, count, time, bytes, format. |
+   | Sizes and formats | What shape is the data at each hop? | Table: hop, unit, count, time, bytes, format, and how it crosses (pointer, copy, DMA, shared mapping). Mark where memory is allocated or copied. A hex dump of one unit when the format matters. |
 
    One color per layer, used the same way in every figure. One accent color for
    the data path. Label every arrow with a verb or a mechanism.
