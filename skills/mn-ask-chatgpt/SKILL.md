@@ -271,6 +271,20 @@ Explain what I should notice in each visualization
 and why it matters.
 ````
 
+### Identify visual teaching opportunities
+
+When packaging the conversation, identify which unresolved
+questions would benefit from a visual or interactive
+explanation.
+
+Do not merely tell ChatGPT to use diagrams. Specify what
+the visualization should demonstrate, which quantities
+should remain fixed, which parameters should vary, and
+which misconception it should resolve.
+
+Carry over the real numbers, geometry, coordinate frames,
+tensor shapes and constraints needed to construct it.
+
 Adapt the final explanation request to the actual task. For a paper, ask for
 intuition, the missing derivation or data-flow step and a critical reading of
 the evidence. For a bug, ask for an independent diagnosis, the first causal
