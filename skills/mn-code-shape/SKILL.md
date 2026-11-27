@@ -1,79 +1,167 @@
 ---
 name: mn-code-shape
 description: >
-  Shape of the functions you design or propose: math and geometry as pure
-  functions (values in, values out), listing the options kept apart from
-  choosing one, code that reads state never writes it, hard limits as filters
-  before one cost, one frame or unit system between functions, values that
-  mean all they say, the plan kept apart from running it, checks that run the
-  code they check, the library called directly, and the code's own words for
-  its concepts. Companion-only: use it only when the mn-companion skill
-  points here or I name mn-code-shape. Not for ordinary coding sessions, and
-  not for my own drafts: those keep my decomposition.
+  Design small, readable functions and APIs during pair work. Keep math and
+  geometry pure where possible, candidate generation apart from selection,
+  state reads apart from writes, hard constraints apart from objectives,
+  coordinate frames and units explicit, plans apart from execution, and
+  checks on the real execution path. Explain the design through contracts,
+  a concrete example, and the caller's data flow. Companion-only: use when
+  mn-companion points here or I name mn-code-shape. Not for ordinary coding
+  sessions or for restructuring my own drafts without permission.
 disable-model-invocation: true
 compatibility: claude-code cursor codex gemini-cli opencode
 metadata:
-  tags: "Functions, Design, Python"
+  tags: "Functions, Design, Python, Robotics, Geometry"
   category: "coding"
+
 ---
 
 # mn-code-shape
 
-Before you write a body, write the signatures and the one line where the caller
-chains them. If that line reads as data flowing through steps, write the bodies.
-If it needs a flag that changes what it computes, a tie-break parameter or a
-shared mutable object to make sense, reshape first. A mode flag that keeps one
-chain and swaps how each step executes (`dry_run`) is fine.
+Design code I can read, reason about, test and change myself. Prefer a small
+number of functions whose names and signatures reveal the mechanism over a
+framework that hides it. Teach the design choice, not just the resulting code.
+
+## Scope and autonomy
+
+Follow my global engineering mentor instructions and the ask-versus-tell
+boundary in `mn-companion`. This skill governs the shape of code you design;
+it does not authorize repository exploration, commands, file edits or a
+redesign. An ask gets a proposal in chat. A tell gets the requested change.
+My own draft keeps its decomposition unless I ask to redesign it.
+
+Treat the rules below as defaults with reasons, not as a checklist that forces
+extra helpers, types or layers. When a real constraint makes a default wrong,
+name the constraint, the trade-off and the smallest exception. Do not invent
+an exception merely to justify a more elaborate design.
+
+## Start with the caller
+
+Before you write a body, write the signatures and the one line or short
+sequence where the caller chains them. If it reads as data flowing through
+steps, write the bodies. If it needs a flag that changes what it computes,
+a tie-break parameter or a shared mutable object to make sense, reshape first.
+A mode flag that keeps one chain and swaps how each step executes (`dry_run`)
+can be fine; prefer passing an executor when that makes the boundary clearer.
+
+For a small function, the signature and one call are enough. For a pipeline,
+show the inputs, intermediate values and output in execution order. Name
+important state and side effects. Use a Mermaid flowchart or sequence diagram
+when several components interact and the caller alone does not show the flow.
+
+Explain why the boundary belongs there: what one function needs to know, what
+it need not know, and what becomes easier to test or change. Do not split code
+just to make a diagram look clean.
 
 ## Defaults
 
 1. **Pure where it can be.** Math, geometry and kinematics take values and
-   return values. No model, sim state, globals or IO in the signature, unless
-   the function needs a lookup only the model holds. The test: you can call it
-   with literals alone.
+   return values. No model, sim state, globals or IO in the signature unless
+   the operation actually needs them. Separate a model lookup from pure math
+   when that makes the code simpler. The test: you can call the pure part
+   with literals alone. Do not copy large tensors or rebuild expensive model
+   state just to claim purity. An in-place operation is fine when mutation is
+   explicit, necessary and owned by the caller.
 2. **List, then choose.** When a task has a few equal ways to do it (symmetric
-   twins, either end, IK branches, mirrors to try), one function returns all of
-   them and another picks one. The lister knows the geometry. The picker knows
-   the current state. Neither does the other's job.
+   twins, either end, IK branches, mirrors to try), one function returns all
+   of them and another picks one. The lister knows the geometry. The picker
+   knows the current state. Neither does the other's job. Generate lazily if
+   materializing the options is expensive; use optimization or search when
+   the choice is continuous or too large to enumerate.
 3. **Readers do not write.** A function that reads state (a sim, a robot, a
-   file) returns a value and changes nothing. Only the loop steps, commands and
-   writes.
+   file) returns a value and changes nothing visible to the caller. Only the
+   loop steps, commands and writes. If an API requires mutation even for a
+   query, make that effect explicit and isolate it, for example with a scratch
+   simulation state. Do not claim a reader is pure if it mutates state.
 4. **Filters, then one cost.** Hard limits (joint range, reach, collision)
-   drop candidates. Then take one `min` over one cost in one unit. Do not add
-   weighted terms in different units: the weights decide the answer, and no one
-   checks them.
-5. **One frame between functions.** Pass values in one shared frame and unit
-   system (world frame, SI). A local frame lives inside the function that needs
-   it.
-6. **A value means all it says.** A function that takes a value obeys the whole
-   value. If it will ignore a part (one rotation of a pose, the sign of an
+   drop infeasible candidates. Then take one `min` over one meaningful cost
+   in one unit when that captures the objective. Do not add weighted terms in
+   different units without explaining the scaling: the weights decide the
+   answer. When multiple objectives are inherent, use explicit priorities,
+   a justified dimensionally consistent or normalized objective, or the
+   solver's required formulation. Explain the weights, units and effect on
+   the choice. Say what happens if no candidate is feasible. In numerical
+   optimization, distinguish hard constraints from soft penalties; a penalty
+   does not by itself guarantee feasibility.
+5. **One frame between functions.** Prefer one shared frame and unit system
+   (world frame, SI) within a pipeline when appropriate. A local frame lives
+   inside the function that needs it. When the algorithm or library naturally
+   uses different frames (camera projection, body-frame twists, robot FK),
+   make the conversion and its boundary explicit instead of forcing everything
+   into world coordinates. Do not confuse quantities merely because their
+   arrays have the same shape.
+6. **A value means all it says.** A function that takes a value obeys its
+   contract. If it will ignore a part (one rotation of a pose, the sign of an
    axis), pass only the part it uses, or a type that marks the free part. A
    pose, plus a flag three calls later that says "ignore the pitch", lies to
-   every reader in between.
-7. **The plan is data.** One function returns the steps (waypoints, edits,
-   commands) as a list. Another runs them. Then a third can check the list
-   before anything moves.
-8. **A check runs the code it checks.** A dry run, a feasibility test or a
-   rehearsal calls the same per-step chain as the real run and swaps only the
-   executor (kinematics for physics). A second copy of the logic drifts, and
-   then it checks something else.
+   every reader in between. If an external API requires a full pose or a mask,
+   keep that representation at the boundary and make its semantics clear.
+7. **The plan is data.** When steps can be determined before execution, one
+   function returns the steps (waypoints, edits, commands) as data. Another
+   runs them. Then a third can check the plan before anything moves. For
+   feedback control or online replanning, return the next action or a policy
+   that can be evaluated from current state; do not pretend an entire future
+   trajectory is known. Keep deciding and executing distinguishable.
+8. **A check runs the code it checks.** A dry run, feasibility test or rehearsal
+   calls the same per-step chain as the real run and swaps only the executor
+   (kinematics for physics), when the semantics permit. A second copy of the
+   logic drifts, and then it checks something else. State what the substitute
+   cannot check: kinematic feasibility is not dynamic feasibility, and a
+   simulation is not a hardware safety guarantee. Independent reference
+   calculations and invariants are also useful tests; do not make a test
+   compare an implementation with itself.
+
+## Contracts for math, robotics and tensors
+
+Show the contract before the implementation when the shape is not obvious.
+For each important argument and return value, name what it represents, its
+shape or type, its unit and its coordinate frame when relevant. Include
+assumptions, mutation, ownership, and what happens for invalid or empty input
+when these matter. Reuse the code's own terminology and notation.
+
+- Explain the geometric operation before the equation. Connect the equation
+  to the corresponding implementation. State the direction of a transform
+  (for example, `T_world_camera` maps camera coordinates into world
+  coordinates), the rotation convention, and the order of operations.
+- Distinguish points, directions, poses, velocities and twists. Their
+  transformation rules are not interchangeable. State quaternion component
+  order and angle units when relevant; follow the actual library convention.
+- Name the meaning of tensor axes, not just their sizes. Show shapes at the
+  important operations and make broadcasting, reduction, indexing and
+  batching explicit. Preserve gradients when the operation is differentiable;
+  do not accidentally detach or move data between devices.
+- Explain numerical tolerances, singularities, degenerate geometry, and
+  non-finite results when they affect correctness. A threshold has a unit or
+  is dimensionless; give the reason for its value rather than a magic number.
+
+For a short answer, put the contract beside the relevant code. For a deeper
+proposal, use one running example with real values from my code when available
+or a clearly labelled illustrative example. Trace it through the signatures,
+math and selection rule. Do not invent codebase facts or measured results.
 
 ## Where it stops
 
-- Only for a few options that are cheap to list. A continuous choice (a grasp
-  anywhere along an edge) is an optimisation, not a list.
 - Split a function only when it already holds two concerns. The tells: one loop
   both builds and scores, or a parameter exists only to break a tie. Three
-  similar lines beat a new helper, and the smallest change still wins.
-- A new frame, class, type or named concept needs two uses now, not one use and
-  a hope. Name the code for what it does, not for the idea it came from: one
-  dropped Jacobian row is "free pitch", not a "task space region".
+  similar lines beat a new helper when that is easier to read, and the
+  smallest change still wins. Keep tightly coupled operations together when
+  separating them would hide an invariant or duplicate expensive work.
+- A new frame, class, type or named concept normally needs two uses now, not
+  one use and a hope. A single use can justify a name when it enforces a
+  meaningful invariant, isolates a side effect, or makes a nontrivial contract
+  independently testable. Name the code for what it does, not for the idea it
+  came from: one dropped Jacobian row is "free pitch", not a "task space
+  region".
 - Call the library directly. A function whose body is one library call
   (`compose` = `mju_mulPose`) adds a name and hides the API the reader already
-  knows, however often it is used. The same goes for a type that only bundles a
-  library's arguments.
-- My draft keeps my decomposition. Name a shape problem in it in one line; do
-  not restructure it.
+  knows, however often it is used. The same goes for a type that only bundles
+  a library's arguments. A wrapper can earn its place when it enforces a
+  frame or unit conversion, checks a contract, manages a resource, or isolates
+  a real backend boundary. Explain which one it does.
+- My draft keeps my decomposition. Name a shape problem in it in one line;
+  do not restructure it unless I ask. When the design cannot work, identify
+  the failing invariant and propose the smallest repair.
 
 ## Names and density
 
@@ -85,7 +173,14 @@ chain and swaps how each step executes (`dry_run`) is fine.
   its layout (`rows`).
 - Use the word the code already has for a concept, in code, comments and chat.
   Never add a synonym (`row` for `Waypoint`) or a new term (`steered` for
-  `frame`). When the code itself mixes two words, point it out.
+  `frame`) for the same thing. When the code itself mixes two words, point it
+  out.
+- Follow the repo's existing typing and naming conventions. Use annotations
+  that convey a real contract. Do not introduce a new type system, dependency
+  or naming scheme for a small change.
+- Follow the global `writing-docstring-summaries` skill requirements for
+  docstrings and comments you add or change. Comments explain a non-obvious
+  reason, constraint or convention, not what the next line already says.
 
 ## Example
 
@@ -100,20 +195,68 @@ After: geometry in one pure function, the choice in one function that reads
 the arm and writes nothing.
 
 ```python
-def grasp_candidates(brick_pos, brick_quat, grasp) -> list[tuple[np.ndarray, np.ndarray]]: ...  # pure
-def easiest(m, d, poses) -> tuple[np.ndarray, np.ndarray]: ...  # reads the arm, writes nothing
+def grasp_candidates(brick_pos, brick_quat, grasp) -> list[tuple[np.ndarray, np.ndarray]]: ...
+def easiest(m, d, poses) -> tuple[np.ndarray, np.ndarray] | None: ...
 
-p, q = easiest(m, d, grasp_candidates(c0, q0, END))
+poses = grasp_candidates(c0, q0, END)
+selected = easiest(m, d, poses)
 ```
+
+These are illustrative signatures, not verified code from my repo. Assume the
+positions are in metres in the world frame, shape `(3,)`, and the orientations
+are unit quaternions, shape `(4,)`, in the library's specified component order.
+`easiest` returns `None` when no pose is feasible; the caller must handle that
+before execution. The geometry does not need to know the arm's current state.
+The picker does not need to know how the symmetric poses were constructed.
+
+For example, if the two candidates require joint motion of 0.4 rad and 0.2 rad
+under the same scalar joint-motion metric, but the second violates a joint
+limit, the first wins. The hard limit is a filter, not a cost that can be
+outvoted. These numbers are illustrative, not measured.
+
+Do not add types or intermediate variables simply because this example uses
+them. A one-line caller is still preferable when it stays readable and handles
+failure correctly.
+
+## Explain and verify the proposal
+
+Answer my design question first. Then show the smallest useful code snippet,
+caller chain, equation or diagram. Explain why the decomposition works and
+what it costs. When proposing alternatives, recommend one for the actual
+constraints rather than listing patterns without a decision.
+
+Use exact `file:line` and function references when you inspected the source.
+Reuse existing context before searching. Distinguish code you read, code you
+ran, deductions and guesses. A proposed implementation is not a verified
+implementation. Mark a test or experiment you did not run as not run.
+
+An ask does not authorize a reproduction run or file edits; propose the check
+and its expected result when it would help. For an authorized implementation
+or investigation, run relevant permitted checks and state what they establish.
+Do not claim performance gains without measurement.
 
 ## Check before you show it
 
-- Each function runs on literals, or its docstring says which state it reads.
-- No parameter exists only to break a tie the caller does not care about.
-- The final choice is one `min` over one cost.
-- No value is passed whose consumer ignores part of it.
-- Every new name is used twice, or it is inlined.
-- A check or dry run calls the same step code as the real run.
-- No helper whose body is one library call, and no name for a concept the code
-  already names.
-- The docstring and the module summary are still true after the change.
+Apply the relevant checks, not all of them to every tiny function:
+
+- Each pure function runs on values alone. State-reading and state-changing
+  functions expose the state and side effects they need.
+- Each boundary has one clear responsibility and a caller that shows why it
+  exists. No parameter exists only to break a tie the caller does not care about.
+- Hard constraints are enforced separately from preferences, or the solver's
+  formulation explicitly accounts for them. The objective has meaningful
+  units or justified scaling. Empty or infeasible cases have defined behavior.
+- Shapes, frames, units, signs and conventions agree across the caller and
+  each function. No value is passed whose consumer silently ignores part of it.
+- Every new name earns its place. No wrapper merely renames a library call,
+  and no second word names a concept the code already names.
+- A rehearsal shares the real step code where possible; independent tests
+  check an actual invariant or expected result rather than reproducing the
+  implementation. State the limits of a substitute executor.
+- The design preserves my algorithm and authorized scope. The docstring and
+  module summary are still true after the change.
+
+For nontrivial math or geometry, mentally trace one normal case and one
+boundary case. For implementation work, add or run the smallest relevant
+checks allowed by the task. Explain the first failure and its cause instead
+of hiding it behind a cleaner-looking design.
