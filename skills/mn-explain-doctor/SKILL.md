@@ -1,6 +1,6 @@
 ---
 name: mn-explain-doctor
-description: Review this conversation (the recent part or all of it) for places where an explanation did not land, find what finally made it land, and turn that into style rules the owner can codify. Use when the owner says "explain doctor", "why did that take so long to understand", "what explanation style works for me", "optimize how you explain", "match my brain", "review how you explained X", or asks after a long back-and-forth what should change next time. Not for judging the owner's engineering habits (mn-judge-my-taste) and not for a code review.
+description: Review this conversation (the recent part or all of it) for places where an explanation did not land, find what finally made it land, and turn that into style rules the owner can codify. Use when the owner says "explain doctor", "why did that take so long to understand", "what explanation style works for me", "optimize how you explain", "match my brain", "review how you explained X", or asks after a long back-and-forth what should change next time. Not for judging the owner's engineering habits (mn-roast-me) and not for a code review.
 ---
 
 # mn-explain-doctor
