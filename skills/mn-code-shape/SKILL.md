@@ -5,14 +5,15 @@ description: >
   geometry pure where possible, candidate generation apart from selection,
   state reads apart from writes, hard constraints apart from objectives,
   coordinate frames and units explicit, plans apart from execution, and
-  checks on the real execution path. Explain the design through contracts,
+  checks on the real execution path. Make equations, quantity provenance and
+  multi-rate control flow visible in scientific code. Explain the design through contracts,
   a concrete example, and the caller's data flow. Companion-only: use when
   mn-companion points here or I name mn-code-shape. Not for ordinary coding
   sessions or for restructuring my own drafts without permission.
 disable-model-invocation: true
 compatibility: claude-code cursor codex gemini-cli opencode
 metadata:
-  tags: "Functions, Design, Python, Robotics, Geometry"
+  tags: "Functions, Design, Python, Robotics, Geometry, Dynamics, Scientific Computing"
   category: "coding"
 
 ---
@@ -140,6 +141,67 @@ proposal, use one running example with real values from my code when available
 or a clearly labelled illustrative example. Trace it through the signatures,
 math and selection rule. Do not invent codebase facts or measured results.
 
+## Equation-oriented scientific code
+
+When the task is to understand, inspect, verify or implement mathematics,
+make the mechanism visible before optimizing for generality. This applies to
+robot dynamics, control, estimation, geometry and numerical algorithms.
+
+- **Equation first.** State the governing equation and sign convention, then
+  write the corresponding calculation with the terms visible in the same
+  order. Use familiar mathematical names (`M`, `Cv`, `G`, `J`, `qacc`) when
+  defined, and descriptive names elsewhere. Do not invent aliases for native
+  library fields merely to make them look like textbook variables.
+- **Trace each quantity.** For important values distinguish input/command,
+  native library output, derived quantity, total/subterm, and diagnostic.
+  Make the source assignment, mathematical definition and consumer searchable.
+  Explain what the library computes versus what our code computes. Where
+  terminology differs, map both directions. Never imply equal shapes mean
+  equal semantics, or count a total and its components twice.
+- **Prefer visible arithmetic over generic mechanisms.** Explicitly name
+  physical terms in sums, projections, updates and residuals. Do not conceal
+  the equation inside a registry, reflection (`getattr`), string-generated
+  keys or a generic sum. Loops and vectorization are still good for genuinely
+  uniform operations: storage, iteration over bodies, batched math, plotting,
+  and repeated independent samples. Do not expand every scalar or duplicate
+  expensive work just to satisfy this rule.
+- **Show the actual schedule.** For feedback and multi-rate control, identify
+  who writes each command, who reads it, when it changes, what is held between
+  updates, the integration boundary, and the sample time of logged data.
+  Distinguish conceptual loops from threads. Follow the caller in execution
+  order; do not infer a policy's output semantics from its name or dimensions.
+- **Separate knowledge, not necessarily files.** Extraction/calculation knows
+  the equation and library; recording knows time, ownership and storage;
+  visualization knows presentation. Keep tightly coupled calculations together.
+  A small script may keep all three in one module. A generic recorder may loop
+  over an already explicit snapshot, but must not hide the physics or silently
+  coerce unlike shapes. Preserve existing decomposition unless redesign is
+  authorized.
+- **Check independently.** Separate a reconstruction identity from a physical
+  validation. A residual that cancels by construction is only a bookkeeping
+  check. Use an analytical case, an independent implementation or a known
+  invariant when possible. Preserve timing, indexing, numerical precision and
+  observable behavior during a refactor; report what was not tested.
+
+For example, a generalized force balance should read like its equation:
+
+```python
+# M @ qacc + bias = actuator + passive + applied + constraint
+lhs = M_qacc + qfrc_bias
+rhs = (
+    qfrc_actuator
+    + qfrc_passive
+    + qfrc_applied
+    + qfrc_xfrc  # derived Cartesian-wrench projection
+    + qfrc_constraint
+)
+eom_residual = lhs - rhs
+```
+
+Here `qfrc_xfrc` is derived, not a native MuJoCo field. The names above are an
+illustration, not a universal dynamics interface. If a total has additional
+terms in the actual backend, include them and document the convention.
+
 ## Where it stops
 
 - Split a function only when it already holds two concerns. The tells: one loop
@@ -256,7 +318,36 @@ Apply the relevant checks, not all of them to every tiny function:
 - The design preserves my algorithm and authorized scope. The docstring and
   module summary are still true after the change.
 
+For scientific code, also check that the governing equation, important
+assignments, sample timing and distinction between commands and actual values
+are visible. A refactor must not silently change what a logged name means.
+
 For nontrivial math or geometry, mentally trace one normal case and one
 boundary case. For implementation work, add or run the smallest relevant
 checks allowed by the task. Explain the first failure and its cause instead
 of hiding it behind a cleaner-looking design.
+
+## On-demand references and examples
+
+Read only the matching resource when it helps the authorized task. These are
+examples and guides, not extra instructions to explore or modify a repository.
+
+- [Equation-oriented Python](references/equation-oriented-python.md): use for
+  mathematical implementations, quantity provenance, recorder boundaries,
+  checks and readability reviews across libraries.
+- [Multi-rate control and recording](references/control-and-recording.md): use
+  for policy/PD loops, held targets, state ownership and aligned samples.
+- [MuJoCo dynamics](references/mujoco-dynamics.md): use for `qfrc_*`, forward and
+  inverse dynamics, armature, constraints and textbook mapping. Verify the
+  installed version and actual model before treating any example as a contract.
+- [Reading and source guide](references/reading-guide.md): authoritative API,
+  textbook and scientific coding references, with what to inspect in each.
+- [Worked design examples](examples/design-examples.md): before/after examples
+  for equations, recording, control and geometry. Use the smallest relevant one.
+- [Runnable NumPy example](examples/force_balance.py): a small analytical
+  one-DOF example and snapshot recorder, independent of MuJoCo.
+- [MuJoCo extraction example](examples/mujoco_snapshot.py): a version-sensitive
+  illustrative extraction for a narrow set of models, not a drop-in adapter.
+
+Do not load all references or copy examples wholesale by default. The current
+repository, user's draft and authorized scope take precedence over examples.
