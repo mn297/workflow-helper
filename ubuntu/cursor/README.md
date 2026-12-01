@@ -36,6 +36,18 @@ Also set `vim.handleKeys` `"<C-`>"` and `"<C-b>"` to `false`. Leave `<C-i>` to V
 | Ctrl+3 | terminal (focus) |
 | Ctrl+` | terminal (toggle; close returns to the editor that had focus) |
 
+## PDF viewer (LaTeX Workshop)
+
+Run again after each LaTeX Workshop update, then reload the window. It slows Ctrl+wheel zoom and makes Ctrl+0 fit the page. Tested on 10.20.1. To undo, reinstall the extension.
+
+```bash
+sed -i -E -e 's/^ {8}const PIXELS_PER_LINE_SCALE = 30;/        const PIXELS_PER_LINE_SCALE = 120;/' \
+  -e '/^  zoomReset\(\) \{/,/^  \}/ s/currentScaleValue = .*;/currentScaleValue = "page-fit";/' \
+  ~/.cursor/extensions/james-yu.latex-workshop-*/viewer/viewer.mjs
+```
+
+If some wheel notches do nothing, use 53 instead of 120.
+
 ## Allowlist
 
 See [`allowlist.txt`](allowlist.txt).

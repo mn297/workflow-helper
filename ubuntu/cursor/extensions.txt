@@ -13,7 +13,7 @@ bierner.markdown-mermaid@1.32.1
 dbtlabsinc.dbt@0.107.8
 eamodio.gitlens@2026.9.190513
 foxundermoon.shell-format@7.2.8
-james-yu.latex-workshop@10.19.0
+james-yu.latex-workshop@10.20.1
 leanprover.lean4@0.0.240
 llvm-vs-code-extensions.vscode-clangd@0.6.0
 mkhl.shfmt@1.5.2
@@ -34,7 +34,6 @@ openai.chatgpt@26.908.40401
 redhat.vscode-yaml@1.25.2026091908
 slevesque.vscode-3dviewer@0.2.2
 tamasfe.even-better-toml@0.21.2
-tomoki1207.pdf@1.2.2
 vadimcn.vscode-lldb@1.12.3
 vscodevim.vim@1.32.4
 wesbos.theme-cobalt2@2.5.0

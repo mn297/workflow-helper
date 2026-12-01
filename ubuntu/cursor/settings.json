@@ -1,4 +1,5 @@
 {
+    "latex-workshop.view.pdf.zoom": "page-fit",
     "terminal.integrated.commandsToSkipShell": [
         "workbench.action.toggleSidebarVisibility",
         "workbench.action.toggleAuxiliaryBar",
