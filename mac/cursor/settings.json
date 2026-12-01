@@ -1,0 +1,7 @@
+{
+    "terminal.integrated.commandsToSkipShell": [
+        "workbench.action.toggleSidebarVisibility",
+        "workbench.action.toggleAgents",
+        "workbench.files.action.collapseExplorerFolders"
+    ]
+}

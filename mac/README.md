@@ -11,6 +11,8 @@ cp ~/workflow-helper/mac/cursor/keybindings.json ~/Library/Application\ Support/
 
 See [`cursor/README.md`](cursor/README.md) for the full map. `./setup.sh` copies the same file after installing Cursor.
 
+Merge [`cursor/settings.json`](cursor/settings.json) into the Cursor settings so Cmd+B, Cmd+I and Ctrl+Shift+Q work from Claude Code. `./setup.sh` does not do this.
+
 ## zsh history per terminal
 
 Up arrow recalls only commands typed in the same terminal. Two open terminals never see each other's commands. A new terminal starts with the commands of every terminal that has already closed. The setup is the History block and the Up/Down `bindkey` lines in [`.zshrc`](.zshrc). Copy both into `~/.zshrc`, then open a new terminal.
