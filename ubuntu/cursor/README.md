@@ -38,11 +38,12 @@ Also set `vim.handleKeys` `"<C-`>"` and `"<C-b>"` to `false`. Leave `<C-i>` to V
 
 ## PDF viewer (LaTeX Workshop)
 
-Run again after each LaTeX Workshop update, then reload the window. It slows Ctrl+wheel zoom and makes Ctrl+0 fit the page. Tested on 10.20.1. To undo, reinstall the extension.
+Run again after each LaTeX Workshop update, then reload the window. It slows Ctrl+wheel zoom and makes Ctrl+0 fit the page. A resize (such as toggling the terminal) keeps the current zoom: the page fits once, on open and on Ctrl+0, and does not re-fit. Tested on 10.20.1. To undo, reinstall the extension.
 
 ```bash
 sed -i -E -e 's/^ {8}const PIXELS_PER_LINE_SCALE = 30;/        const PIXELS_PER_LINE_SCALE = 120;/' \
   -e '/^  zoomReset\(\) \{/,/^  \}/ s/currentScaleValue = .*;/currentScaleValue = "page-fit";/' \
+  -e '/^function onResize\(\) \{/,/^\}/ s/ \|\| currentScaleValue === "page-fit"//' \
   ~/.cursor/extensions/james-yu.latex-workshop-*/viewer/viewer.mjs
 ```
 
