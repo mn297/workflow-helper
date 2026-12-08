@@ -1,13 +1,15 @@
 # Cursor (Linux)
 
+These files also serve Antigravity and VS Code.
+
 ## Restore
 
 ```bash
-mkdir -p ~/.config/Cursor/User
-cp ~/workflow-helper/ubuntu/cursor/keybindings.json ~/.config/Cursor/User/keybindings.json
+python3 ~/workflow-helper/ubuntu/cursor/install.py                # every IDE found: cursor, antigravity, code
+python3 ~/workflow-helper/ubuntu/cursor/install.py antigravity    # one IDE
 ```
 
-Merge [`settings.json`](settings.json) into `~/.config/Cursor/User/settings.json`.
+The script copies [`keybindings.json`](keybindings.json) into the IDE and merges [`settings.json`](settings.json) into the IDE's `settings.json`. It saves a `.bak-<time>` copy of each file it changes. If the IDE's `settings.json` has comments, the script does not change it. It prints the keys to merge by hand.
 
 Install extensions from [`extensions.txt`](extensions.txt):
 
@@ -17,7 +19,7 @@ grep -v '^#' ~/workflow-helper/ubuntu/cursor/extensions.txt | while read -r ext;
 done
 ```
 
-`commandsToSkipShell` must include `toggleSidebarVisibility` (Ctrl+B), `toggleAuxiliaryBar` (Ctrl+Shift+I), and `collapseExplorerFolders` (Ctrl+Shift+Q). If they are missing, the terminal eats those keys.
+`commandsToSkipShell` must include `toggleSidebarVisibility` (Ctrl+B), `toggleAuxiliaryBar` (Ctrl+Shift+I), `collapseExplorerFolders` (Ctrl+Shift+Q), `newWindow` (Ctrl+Shift+N), and `zoomIn`, `zoomOut`, `zoomReset` (Ctrl+=, Ctrl+-, Ctrl+0). When the terminal has focus, Cursor sends a key to the shell unless the key's command is on this list or on Cursor's built-in list. The built-in list has none of these commands, so without them Claude Code or bash gets the key and Cursor does nothing.
 
 Also set `vim.handleKeys` `"<C-`>"` and `"<C-b>"` to `false`. Leave `<C-i>` to Vim: it jumps forward, the pair of Ctrl+O. See [`vim_vsc.json`](../../vim_vsc.json).
 
@@ -30,6 +32,7 @@ Also set `vim.handleKeys` `"<C-`>"` and `"<C-b>"` to `false`. Leave `<C-i>` to V
 | Ctrl+L | chat (focus / add) |
 | Ctrl+B | explorer / left sidebar (toggle; also works in terminal) |
 | Ctrl+Shift+Q | collapse explorer folders (also works in terminal) |
+| Ctrl+Shift+N | new window (also works in terminal) |
 | Ctrl+Alt+S | agent sidebar (toggle) |
 | Ctrl+1 | editor 1 |
 | Ctrl+2 | editor 2 |

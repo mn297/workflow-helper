@@ -6,6 +6,11 @@
         "workbench.files.action.collapseExplorerFolders",
         "workbench.action.terminal.focus",
         "workbench.action.closePanel",
-        "runCommands"
+        "runCommands",
+        "workbench.action.zoomIn",
+        "workbench.action.zoomOut",
+        "workbench.action.zoomReset",
+        "workbench.action.newWindow",
+        "matlab.interrupt"
     ]
 }
