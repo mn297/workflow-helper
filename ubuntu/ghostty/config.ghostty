@@ -1,0 +1,11 @@
+# Ghostty config. Installed by ubuntu/setup_ghostty.sh to ~/.config/ghostty/config.ghostty.
+# Same theme as VS Code. Browse the others with a live preview: ghostty +list-themes
+# Ctrl+Shift+, reloads this file in an open window.
+theme = Cobalt2
+
+# Ctrl+Backspace deletes the word before the cursor. A terminal sends bytes, and
+# no byte means Ctrl+Backspace: by default it arrives as ^H, which bash reads as a
+# plain backspace. \x17 is Ctrl+W, the word delete in bash, Claude Code and Vim.
+# Ctrl+W deletes back to the previous space; to stop at / and . like bash's
+# Alt+Backspace, use text:\x1b\x7f instead (that one leaves insert mode in Vim).
+keybind = ctrl+backspace=text:\x17
