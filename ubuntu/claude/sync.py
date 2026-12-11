@@ -2,9 +2,9 @@
 """Copy this machine's Claude Code setup into the repo, or rebuild it from the repo on another machine.
 
 `capture` writes the live setup into ubuntu/claude/: settings.json with the home folder as `$HOME`,
-the hook, status line and command files, and setup.json with the plugin marketplaces, MCP servers,
-third-party skills and mode files. It moves skills that exist only on this machine into skills/ and
-links them back. It refuses to write anything that holds an email address or a secret.
+keybindings.json, the hook, status line and command files, and setup.json with the plugin
+marketplaces, MCP servers, third-party skills and mode files. It moves skills that exist only on
+this machine into skills/ and links them back. It refuses to write anything that holds an email address or a secret.
 
 `install` links the files into ~/.claude, adds the marketplaces, installs plugins, skills and MCP
 servers, and writes settings.json last, so the enabled and disabled plugins match the repo exactly.
@@ -31,7 +31,7 @@ SRC = Path(__file__).resolve().parent  # ubuntu/claude in the repo
 REPO_SKILLS = SRC.parent.parent / "skills"
 UV_TOOLS = HOME / ".local" / "share" / "uv" / "tools"
 
-LINKED_FILES = ("CLAUDE.md", "statusline-command.sh", "subagent-statusline-command.sh")
+LINKED_FILES = ("CLAUDE.md", "keybindings.json", "statusline-command.sh", "subagent-statusline-command.sh")
 LINKED_DIRS = ("hooks", "commands", "agents")
 NOT_ADOPTED = {"synced"}  # Claude Code fills this folder from the claude.ai account.
 SECRET_KEY = re.compile(r"api[_-]?key|token|secret|password|authorization|bearer|credential", re.I)
@@ -281,7 +281,7 @@ def install(dry_run: bool) -> int:
         for f in sorted((SRC / folder).glob("*")) if (SRC / folder).is_dir() else ():
             r.link(f, CLAUDE / folder / f.name)
 
-    r.run("bash", str(REPO_SKILLS / "install.sh"))
+    r.run("bash", str(REPO_SKILLS / "install.sh"), "-y")
     for name, source in setup.get("npx_skills", {}).items():
         if not (CLAUDE / "skills" / name).exists():
             r.run("npx", "-y", "skills", "add", source, "-g", "-y", "--skill", name, "--agent", "claude-code")

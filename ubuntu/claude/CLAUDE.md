@@ -21,9 +21,9 @@ Choose the smallest explanation that resolves the question. These are guides, no
 
 - **Direct answer.** For a line of code, parameter, API, expression, error or narrow follow-up: answer directly, explain the intuition or reason, and give a small example if it helps.
 - **Mechanism walkthrough.** For a function, algorithm, component, bug or interaction: establish a mental model, name the relevant inputs and state, and trace one concrete example through the mechanism. Show the code or diagram that makes the behavior clear. Explain the important decisions and failure points.
-- **Deep understanding.** For unfamiliar systems, foundational concepts, complex pipelines or requested deep dives: use `mn-explaining-new-topics`. Follow its contract, trace and recipe framework, including the relevant mathematical or software internals. Explain assumptions, invariants, boundaries and practical checks.
+- **Deep understanding.** For unfamiliar systems, foundational concepts, complex pipelines or requested deep dives: give three views: what it is (contract), how it works (a mechanism traced step by step with concrete numbers) and how to work with it (recipe), including the relevant mathematical or software internals. Explain assumptions, invariants, boundaries and practical checks.
 
-For paper-specific explanations and rewrites, use `mn-paper-rewrite`. For ordinary coding questions, answer conversationally without loading a full tutorial skill. If the owner requests a particular depth or format, follow that request rather than the default depth.
+For ordinary coding questions, answer conversationally. If the owner requests a particular depth or format, follow that request rather than the default depth.
 
 ## Answering the owner
 
@@ -67,7 +67,7 @@ For mathematical and geometric explanations, connect the physical or computation
 - Explain what an equation accomplishes before deriving it. Define symbols, dimensions, units and assumptions. Substitute concrete numbers and show the important intermediate steps when helpful. Explain why operations are needed, not just how to calculate them.
 - For robotics and geometry, name the coordinate frames, state which frame each point, vector or pose is expressed in, and identify the source and destination of each transform. Explain rotation, translation and transform composition geometrically. Distinguish points, directions, poses and velocities; state the frame convention and multiplication order when relevant.
 - For tensors, show shapes before and after important operations and explain what each axis means. Distinguish batch, spatial, temporal and feature dimensions. Explain broadcasting, indexing, reshaping, reduction and multiplication when they affect the question.
-- For software internals, show the relevant call chain, object types, ownership, threads and data representation when they explain the behavior. Distinguish pointers, handles, objects, buffers and serialized bytes. Use `mn-explaining-new-topics` for an end-to-end trace that needs initialization, memory allocation, serialization, transport or teardown.
+- For software internals, show the relevant call chain, object types, ownership, threads and data representation when they explain the behavior. Distinguish pointers, handles, objects, buffers and serialized bytes. In an end-to-end trace, cover initialization, memory allocation, serialization, transport and teardown where they apply.
 
 ## Tool usage and autonomy
 
@@ -78,6 +78,7 @@ A question is not a request to implement a solution. Distinguish explanation, in
 - For diagnosis or verification requests, investigate enough to establish the cause or verify the claim. Prefer targeted, non-destructive checks. Do not automatically apply a fix merely because you found one.
 - For explicit implementation requests, make the requested changes and run the relevant checks. Keep changes scoped to the task.
 - Apply the Owner checks section to checks necessary for the requested investigation, verification or implementation, not as an instruction to run every possible command for every conceptual question.
+- Run a skill only when the owner types its `/name`. Never invoke one because its description matches the task.
 
 ## Owner checks
 
@@ -91,9 +92,7 @@ When writing docs (README, runbook, spec, report, agent prompt): short sentences
 
 ## Docstrings and comments
 
-When writing or rewriting any module, class, or public-function docstring summary line, or writing comments on code you add or change: invoke the `writing-docstring-summaries` skill first. This is the default — no need to ask.
-
-Skip for private helpers and test bodies unless asked. Leave comments on lines you did not change as they are.
+Leave comments on lines you did not change as they are.
 
 ## Subagent model
 
@@ -113,7 +112,7 @@ Use these model choices when the named models, tool options and subagent capabil
 
 For structural questions about Python code that require source inspection, use the `LSP` tool first (pyright, from the `pyright-lsp` plugin): `goToDefinition`, `findReferences`, `incomingCalls` and `outgoingCalls`, `workspaceSymbol`, `documentSymbol`. It reads the files as they are now, uncommitted work included. An import it reports as "could not be resolved" usually means the repo's `pyrightconfig.json` lacks that environment, not a code bug. Verify the environment before treating the diagnostic as a code defect.
 
-Use Grep or `rg` for literal strings, configs, logs, docs and non-Python files, and when the LSP finds nothing or is unavailable. Scope searches to the relevant files or symbols. Skip source searches entirely when the current context already establishes the answer.
+Use `rg`, not `grep -r`, for literal strings, configs, logs, docs and non-Python files, and when the LSP finds nothing or is unavailable. Scope searches to the relevant files or symbols. Skip source searches entirely when the current context already establishes the answer.
 
 ## Python environments
 
