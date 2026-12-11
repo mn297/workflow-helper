@@ -12,7 +12,8 @@
 # Finding the monitor: on X11, xdotool gives the cursor and xrandr the output
 # geometry and EDID. Wayland gives other programs no global cursor, so the
 # GNOME Shell extension cursor-brightness@workflow-helper names the connector,
-# and the EDID comes from /sys/class/drm.
+# and the EDID comes from /sys/class/drm. On COSMIC, cosmic-cursor-output.py
+# names the connector instead: COSMIC has no shell extensions.
 #
 # Values snap to multiples of STEP: 73 goes up to 80, down to 70.
 #
@@ -54,7 +55,10 @@ next_pct() {
 # ------------------------------------------------------ output under cursor
 # Sets OUTPUT for the monitor under the cursor, and EDID (first 128 bytes as
 # hex) when xrandr has it.
-if [ -n "${WAYLAND_DISPLAY:-}" ]; then
+if [[ ${XDG_CURRENT_DESKTOP:-} == *COSMIC* ]]; then
+	OUTPUT=$(python3 -I "$(dirname "$(readlink -f "$0")")/cosmic-cursor-output.py") || exit 1
+	EDID=
+elif [ -n "${WAYLAND_DISPLAY:-}" ]; then
 	if ! read -r _ OUTPUT < <(busctl --user call org.gnome.Shell /org/workflowhelper/CursorBrightness \
 		org.workflowhelper.CursorBrightness GetConnector); then
 		echo "no answer from the shell extension cursor-brightness@workflow-helper." >&2

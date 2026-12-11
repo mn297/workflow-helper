@@ -1,0 +1,15 @@
+[package]
+name = "cosmic-window-keys"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+calloop = "0.14"
+calloop-wayland-source = "0.4.2"
+cosmic-client-toolkit = "=0.2.0"
+cosmic-text = "0.19.0"
+freedesktop-desktop-entry = "0.8"
+freedesktop-icons = "0.4.0"
+resvg = "0.51.0"
+ron = "0.12.3"

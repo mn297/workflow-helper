@@ -51,6 +51,7 @@ Tests: `python3 -m unittest discover -s ubuntu/claude -p 'test_*.py'`.
 | Topic | File |
 |---|---|
 | tmux config: resize repaint, mouse copy to clipboard | [`ubuntu/tmux.conf`](ubuntu/tmux.conf) |
+| COSMIC desktop: Super+arrows snap windows, Super+Shift+Left/Right move a window to the other monitor, Super+` shows a switcher of the focused app's windows while Super stays held (Super+Esc cancels) and Super+1..9 open dock icon 1..9 ([`cosmic-window-keys`](ubuntu/cosmic-window-keys/), a systemd user service), Super+Shift+S screenshot, brightness keys follow the cursor, GNOME mouse speed, NumLock on at login | [`ubuntu/setup_cosmic.sh`](ubuntu/setup_cosmic.sh) |
 | Cursor keybindings, `settings.json`, extensions, allowlist | [`ubuntu/cursor/`](ubuntu/cursor/) |
 | Spec format in step chapters (current): change at a glance, step map, one chapter per step with files, requirements, tests and gate | [`spec-format-steps.md`](spec-format-steps.md) |
 | Spec format by section (older): outline, EARS requirements, test and decision tables, Mermaid rules | [`spec-format.md`](spec-format.md) |
@@ -165,6 +166,8 @@ Earlier versions used xbindkeys. When you typed on a different keyboard, the key
 The feature works in X11 and Wayland sessions. On X11, the script gets the cursor position from xdotool. Wayland does not give the cursor position to other programs. For Wayland, the setup installs the GNOME Shell extension [`cursor-brightness@workflow-helper`](ubuntu/cursor-brightness@workflow-helper/). The extension tells the script the connector name of the monitor under the cursor, for example `DP-1`. The script then reads the EDID of that connector from `/sys/class/drm`.
 
 After the first setup in a Wayland session, log out and log in again. GNOME Shell loads a new extension only at login.
+
+On COSMIC, run `./ubuntu/setup_cosmic.sh` instead; it takes the same `KEYS` and `STEP`. COSMIC has no shell extensions. [`ubuntu/cosmic-cursor-output.py`](ubuntu/cosmic-cursor-output.py) finds the monitor instead: it maps an invisible 1×1 layer-shell surface without an output, COSMIC places it on the output the pointer last moved to, and the script prints that output's connector name. The keys work at once, with no logout.
 
 The first press on an external monitor takes about 3 seconds. The script finds the i2c bus of the monitor from its EDID, the identity block that the monitor sends. It keeps the result until reboot, so later presses take about 0.3 seconds.
 
