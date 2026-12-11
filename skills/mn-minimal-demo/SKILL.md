@@ -1,5 +1,6 @@
 ---
 name: mn-minimal-demo
+disable-model-invocation: true
 description: Build a tiny, runnable, concept-focused code demonstration that exposes the essential implementation, wiring, and execution flow without production architecture or unrelated complexity. Use when the user invokes minimal-demo or asks how a programming concept, feature, protocol, library mechanism, or system interaction works or is made through a minimal example.
 
 ---

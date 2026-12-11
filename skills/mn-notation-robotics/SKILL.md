@@ -1,5 +1,6 @@
 ---
 name: mn-notation-robotics
+disable-model-invocation: true
 description: >
   Math notation for robotics docs, derivations and code comments.
   Every spatial vector shows its expression frame (left superscript)

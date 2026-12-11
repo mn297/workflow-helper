@@ -1,5 +1,6 @@
 ---
 name: human-maintainer-pass
+disable-model-invocation: true
 description: >
   Rewrites code or markdown that an LLM generated so it reads like a person on
   the project wrote it: cuts one-use helpers, speculative error handling,

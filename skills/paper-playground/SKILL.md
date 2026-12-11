@@ -1,5 +1,6 @@
 ---
 name: paper-playground
+disable-model-invocation: true
 description: 'Build a self-contained playground for a research paper or its repository: a local environment, real benchmark data, pretrained weights, a viewer, a free baseline, and a working inference command. Use when the user names a paper, an arXiv id, or a model repository and wants to run it, try it, test it, reproduce it, or play with it locally.'
 ---
 

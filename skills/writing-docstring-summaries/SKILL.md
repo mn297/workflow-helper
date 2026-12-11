@@ -1,5 +1,6 @@
 ---
 name: writing-docstring-summaries
+disable-model-invocation: true
 description: >
   Use when writing or rewriting a module, class, or public-function docstring,
   or a comment on code you add or change. Covers summary lines that read as a

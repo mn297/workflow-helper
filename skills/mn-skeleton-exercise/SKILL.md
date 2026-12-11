@@ -1,5 +1,6 @@
 ---
 name: mn-skeleton-exercise
+disable-model-invocation: true
 description: >
   Make a project exercise that onboards someone to a topic or drills a
   skillset by having them build a real system: a repo skeleton that builds and

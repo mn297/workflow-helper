@@ -1,5 +1,6 @@
 ---
 name: mn-taste-doctor
+disable-model-invocation: true
 description: >
   A continuous calibration skill for improving alignment
   between the author and agent across product vision,

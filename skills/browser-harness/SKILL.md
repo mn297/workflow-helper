@@ -1,5 +1,6 @@
 ---
 name: browser-harness
+disable-model-invocation: true
 description: "Always use browser-harness for any web interaction: automation, scraping, testing, or site/app work."
 ---
 

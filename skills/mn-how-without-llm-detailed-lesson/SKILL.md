@@ -1,5 +1,6 @@
 ---
 name: mn-how-without-llm-detailed-lesson
+disable-model-invocation: true
 description: >
   Write a guided lab: one tool on one real input (a SLAM package on a public
   dataset, a driver on a bag), run from an empty directory to a scored result.

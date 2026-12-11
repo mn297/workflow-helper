@@ -1,5 +1,6 @@
 ---
 name: mn-explaining-new-topics
+disable-model-invocation: true
 description: >
   Teach unfamiliar technical concepts, methods, algorithms, pipelines, and
   software internals in chat. Answer directly, build intuition, and choose

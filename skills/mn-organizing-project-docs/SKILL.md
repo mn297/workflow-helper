@@ -1,5 +1,6 @@
 ---
 name: mn-organizing-project-docs
+disable-model-invocation: true
 description: >
   Project docs layout for every HTML page that you make, save, or publish for
   a project: an explainer, a report, a results or methodology page, a

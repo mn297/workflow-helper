@@ -1,5 +1,6 @@
 ---
 name: mn-grounded-primer
+disable-model-invocation: true
 description: >
   Use when the user wants to learn a topic from scratch as a multi-chapter
   tutorial folder: a learning plan, a "basics tutorial series", a curriculum,

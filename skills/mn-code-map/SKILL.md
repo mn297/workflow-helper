@@ -1,5 +1,6 @@
 ---
 name: mn-code-map
+disable-model-invocation: true
 description: >
   Make a code map of a research codebase: one HTML page a new reader uses to
   learn how the code fits together, from the command to the outputs, with a

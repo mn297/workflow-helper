@@ -1,5 +1,6 @@
 ---
 name: mn-hand-code
+disable-model-invocation: true
 description: 'Use when the user hand-codes something to practice or learn it. Triggers: a file starts with a "HAND-CODE PRACTICE" header, or the user says practice, from scratch, hand code, mentor me, or "let me write it", or asks for help, a review, or a fix on code they write themselves.'
 ---
 

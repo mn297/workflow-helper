@@ -1,5 +1,6 @@
 ---
 name: mn-tracing-system-stacks
+disable-model-invocation: true
 description: >
   Trace a live system stack end to end (device, bus, driver, kernel subsystem,
   daemon, library, app) with one running unit, measured on the user's machine,

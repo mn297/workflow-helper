@@ -1,5 +1,6 @@
 ---
 name: mn-paper-rewrite
+disable-model-invocation: true
 description: >
   Teach a research paper, or one method from it, in the order the data
   flows, not the order of the paper's claims. Answer directly, build

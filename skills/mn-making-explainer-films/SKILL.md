@@ -1,5 +1,6 @@
 ---
 name: mn-making-explainer-films
+disable-model-invocation: true
 description: >
   Use when the user asks for a video, a film, an animation, a "Remotion style" or "3Blue1Brown
   style" explainer, a motion walk-through, or says that a static page, a code map or a chat

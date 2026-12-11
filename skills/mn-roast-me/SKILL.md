@@ -1,5 +1,6 @@
 ---
 name: mn-roast-me
+disable-model-invocation: true
 description: >
   An adversarial self-review skill for exposing the author's
   blind spots, bad judgment, contradictions, intellectual

@@ -1,5 +1,6 @@
 ---
 name: mn-how-without-llm
+disable-model-invocation: true
 description: >
   Answer a "how do I do X" request with a self-contained manual recipe: the raw
   commands a person types without an LLM, in order, each with its check, plus

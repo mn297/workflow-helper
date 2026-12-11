@@ -1,5 +1,6 @@
 ---
 name: mn-archive-docs
+disable-model-invocation: true
 description: >
   Move old docs out of search results without losing them. The user names a
   folder or files (specs, plans, handoffs, prompts, changelogs, code traces,

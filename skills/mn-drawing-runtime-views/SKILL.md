@@ -1,5 +1,6 @@
 ---
 name: mn-drawing-runtime-views
+disable-model-invocation: true
 description: >
   Draw the runtime view of a robotics or streaming system, planned or running:
   which processes and threads exist, what flows between them at what rate,

@@ -1,5 +1,6 @@
 ---
 name: writing-docstring-summaries-strict
+disable-model-invocation: true
 description: >
   Use when auditing or rewriting docstring summary lines that already exist,
   when a summary may be stale or factually wrong, when one pass will touch many
