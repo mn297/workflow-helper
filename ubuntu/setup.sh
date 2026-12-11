@@ -316,8 +316,12 @@ import json, os, sys, evdev
 from inputremapper.configs.preset import Preset
 from inputremapper.configs.mapping import Mapping
 from inputremapper.configs.input_config import InputCombination, InputConfig
-from inputremapper.configs.paths import get_preset_path
 from inputremapper.configs.global_config import GlobalConfig
+try:
+    from inputremapper.configs.paths import get_preset_path
+except ImportError:  # 2.2.0 (Ubuntu 26.04) moved it onto PathUtils
+    from inputremapper.configs.paths import PathUtils
+    get_preset_path = PathUtils.get_preset_path
 
 EV_KEY, EV_REL = 1, 2
 REL_X, REL_Y = 0, 1
