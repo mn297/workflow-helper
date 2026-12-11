@@ -1,13 +1,16 @@
 ---
 name: mn-code-shape
 description: >
-  Design small, readable functions and APIs during pair work. Keep math and
-  geometry pure where possible, candidate generation apart from selection,
-  state reads apart from writes, hard constraints apart from objectives,
-  coordinate frames and units explicit, plans apart from execution, and
-  checks on the real execution path. Make equations, quantity provenance and
-  multi-rate control flow visible in scientific code. Explain the design through contracts,
-  a concrete example, and the caller's data flow. Companion-only: use when
+  Design small, readable functions and APIs during pair work, mostly in
+  robotics and scientific Python: ROS nodes, sims, controllers and research
+  scripts. Keep math and geometry pure where possible, decisions apart from
+  transport, candidate generation apart from selection, state reads apart
+  from writes, one owner per piece of state, event order explicit, hard
+  constraints apart from objectives, coordinate frames and units explicit,
+  plans apart from execution, and checks on the real execution path. Make
+  equations, quantity provenance and multi-rate control flow visible in
+  scientific code. Explain the design through contracts, a concrete
+  example, and the caller's data flow. Companion-only: use when
   mn-companion points here or I name mn-code-shape. Not for ordinary coding
   sessions or for restructuring my own drafts without permission.
 disable-model-invocation: true
@@ -23,6 +26,12 @@ metadata:
 Design code I can read, reason about, test and change myself. Prefer a small
 number of functions whose names and signatures reveal the mechanism over a
 framework that hides it. Teach the design choice, not just the resulting code.
+
+The defaults target robotics and scientific Python: ROS 2 nodes and their
+fakes, MuJoCo and Isaac sims, controllers, estimators, and the scripts that
+run, record and check them. Most examples come from there. Other code can
+use the same rules, but a web service or a UI has conventions of its own
+that come first.
 
 ## Scope and autonomy
 
@@ -64,6 +73,11 @@ just to make a diagram look clean.
    with literals alone. Do not copy large tensors or rebuild expensive model
    state just to claim purity. An in-place operation is fine when mutation is
    explicit, necessary and owned by the caller.
+   A component with state (a controller, a state machine, a fake driver)
+   gets the same split. A core holds the state and makes every decision from
+   the time, the inputs and the pending requests it receives. A thin shell
+   owns the transport (subscriptions, publishers, action futures, sockets).
+   The test: you can step the core through a scenario without the middleware.
 2. **List, then choose.** When a task has a few equal ways to do it (symmetric
    twins, either end, IK branches, mirrors to try), one function returns all
    of them and another picks one. The lister knows the geometry. The picker
@@ -98,6 +112,8 @@ just to make a diagram look clean.
    pose, plus a flag three calls later that says "ignore the pitch", lies to
    every reader in between. If an external API requires a full pose or a mask,
    keep that representation at the boundary and make its semantics clear.
+   The same holds for records: a function that reads `t`, `q` and `dq` takes
+   those three, not a state record whose other fields it ignores.
 7. **The plan is data.** When steps can be determined before execution, one
    function returns the steps (waypoints, edits, commands) as data. Another
    runs them. Then a third can check the plan before anything moves. For
@@ -112,6 +128,18 @@ just to make a diagram look clean.
    simulation is not a hardware safety guarantee. Independent reference
    calculations and invariants are also useful tests; do not make a test
    compare an implementation with itself.
+9. **One owner per piece of state.** Only the owner writes it. Others ask
+   through a verb the owner exposes (`jtc.hold()`), not by reaching through
+   it (`ros.arm.jtc.follower.stop()`). The rule also holds across processes:
+   a client may resync its command from the server's state, but it does not
+   overwrite its own intent (a goal, a target) with the server's value.
+10. **Order is explicit.** When two inputs can arrive in one step, the result
+    must not depend on which callback ran first or which subscription was
+    made first. Callbacks record what arrived; one step applies the records
+    in a stated order. A comment that says "keep this line above that one"
+    marks a hidden order, not a fix. Name who advances each clock and what
+    freezes when that caller stalls. Importing a module defines names; it
+    does not edit `sys.path`, open connections or start work.
 
 ## Contracts for math, robotics and tensors
 
@@ -221,6 +249,10 @@ terms in the actual backend, include them and document the convention.
   a library's arguments. A wrapper can earn its place when it enforces a
   frame or unit conversion, checks a contract, manages a resource, or isolates
   a real backend boundary. Explain which one it does.
+- A callback that sets one value, with no other writer and no competing
+  input, can act directly. A core, a queue or an owner's verb earns its place
+  when two inputs can race, two units write one value, or the logic needs a
+  test without the middleware.
 - My draft keeps my decomposition. Name a shape problem in it in one line;
   do not restructure it unless I ask. When the design cannot work, identify
   the failing invariant and propose the smallest repair.
@@ -237,6 +269,9 @@ terms in the actual backend, include them and document the convention.
   Never add a synonym (`row` for `Waypoint`) or a new term (`steered` for
   `frame`) for the same thing. When the code itself mixes two words, point it
   out.
+- A module is named for what it holds. When `types.py` starts to hold helpers,
+  move them or rename the module. A `_private` name used from another module
+  is a missing verb or a public name; make it one or the other.
 - Follow the repo's existing typing and naming conventions. Use annotations
   that convey a real contract. Do not introduce a new type system, dependency
   or naming scheme for a small change.
@@ -312,6 +347,10 @@ Apply the relevant checks, not all of them to every tiny function:
   each function. No value is passed whose consumer silently ignores part of it.
 - Every new name earns its place. No wrapper merely renames a library call,
   and no second word names a concept the code already names.
+- Each piece of mutable state has one writer. No caller reaches through
+  another unit's attributes to change its state.
+- No result depends on callback, subscription or import order. The code
+  names who advances each clock.
 - A rehearsal shares the real step code where possible; independent tests
   check an actual invariant or expected result rather than reproducing the
   implementation. State the limits of a substitute executor.
@@ -343,7 +382,8 @@ examples and guides, not extra instructions to explore or modify a repository.
 - [Reading and source guide](references/reading-guide.md): authoritative API,
   textbook and scientific coding references, with what to inspect in each.
 - [Worked design examples](examples/design-examples.md): before/after examples
-  for equations, recording, control and geometry. Use the smallest relevant one.
+  for equations, recording, control, geometry and callback order. Use the
+  smallest relevant one.
 - [Runnable NumPy example](examples/force_balance.py): a small analytical
   one-DOF example and snapshot recorder, independent of MuJoCo.
 - [MuJoCo extraction example](examples/mujoco_snapshot.py): a version-sensitive

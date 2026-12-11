@@ -90,3 +90,48 @@ away a hard limit. This preserves the original skill's geometry example.
 `mju_mulPose` directly with the frame convention documented. A wrapper may be
 worthwhile if it converts quaternion order, enforces frame direction, or
 isolates an otherwise mutating query with scratch state. Name that reason.
+
+## 6. A fake controller whose callbacks race
+
+Before: each ROS callback acts the moment the executor runs it, and the step
+takes the whole state record.
+
+```python
+class FakeJtc:
+    def on_trajectory(self, msg):      # starts the trajectory at once
+        self.follower.start(parse(msg), self.t, self.reference)
+    def on_reference(self, pose):      # stops it at once
+        self.follower.stop()
+    def update(self, state):           # ArmState; reads only t, q, dq
+        ...
+
+ros.arm.jtc.follower.stop()            # a caller four dots away
+```
+
+When a trajectory and a Cartesian reference arrive in one step, the order in
+which the subscriptions were created decides which one wins.
+
+After: callbacks record what arrived; the core decides at one sim time, in
+one stated order, and owns its follower.
+
+```python
+class Jtc:                             # core: no rclpy, stepped in tests
+    def request(self, kind, payload=None):
+        self.inbox.append((kind, payload))
+    def hold(self):                    # the verb callers use
+        self.request("hold")
+    def update(self, t, q, dq) -> Step:
+        # Stated order: holds and preemptions first, then the newest trajectory.
+        ...
+        return Step(reference, joint_goal, goal_outcomes)
+
+class JtcNode:                         # shell: subscriptions, action, publisher
+    def on_trajectory(self, msg):
+        self.jtc.request("trajectory", parse(msg))
+    def on_reference(self, msg):
+        self.jtc.request("preempt", "a Cartesian reference")
+```
+
+These are illustrative signatures. The stated order is a design choice: write
+it down, and test it with both inputs in one step. A fake with one input and
+one writer does not need the inbox; act in the callback.
