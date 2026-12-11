@@ -52,7 +52,7 @@ Tests: `python3 -m unittest discover -s ubuntu/claude -p 'test_*.py'`.
 |---|---|
 | tmux config: resize repaint, mouse copy to clipboard | [`ubuntu/tmux.conf`](ubuntu/tmux.conf) |
 | COSMIC desktop: Super+arrows snap windows, Super+Shift+Left/Right move a window to the other monitor, Super+` shows a switcher of the focused app's windows while Super stays held (Super+Esc cancels) and Super+1..9 open dock icon 1..9 ([`cosmic-window-keys`](ubuntu/cosmic-window-keys/), a systemd user service), Super+Shift+S screenshot, brightness keys follow the cursor, GNOME mouse speed, NumLock on at login | [`ubuntu/setup_cosmic.sh`](ubuntu/setup_cosmic.sh) |
-| Cursor keybindings, `settings.json`, extensions, allowlist | [`ubuntu/cursor/`](ubuntu/cursor/) |
+| IDE keybindings, `settings.json`, extensions, allowlist (Cursor, Antigravity IDE, VS Code) | [`ubuntu/ide/`](ubuntu/ide/) |
 | Spec format in step chapters (current): change at a glance, step map, one chapter per step with files, requirements, tests and gate | [`spec-format-steps.md`](spec-format-steps.md) |
 | Spec format by section (older): outline, EARS requirements, test and decision tables, Mermaid rules | [`spec-format.md`](spec-format.md) |
 

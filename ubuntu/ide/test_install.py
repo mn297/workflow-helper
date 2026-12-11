@@ -1,6 +1,6 @@
 """Tests for install.py: run it against a fake home and check each IDE's User folder.
 
-Run: python3 -m unittest discover -s ubuntu/cursor -p 'test_*.py'
+Run: python3 -m unittest discover -s ubuntu/ide -p 'test_*.py'
 """
 
 import json

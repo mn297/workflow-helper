@@ -1,9 +1,10 @@
-# Cursor (Linux). Snapshot of `cursor --list-extensions --show-versions`.
-# Restore:
-#   grep -v '^#' ~/workflow-helper/ubuntu/cursor/extensions.txt | while read -r ext; do
-#     cursor --install-extension "$ext"
+# Snapshot of `cursor --list-extensions --show-versions` (Linux).
+# Restore into any IDE; set IDE to cursor, antigravity-ide or code:
+#   IDE=code
+#   grep -v '^#' ~/workflow-helper/ubuntu/ide/extensions.txt | while read -r ext; do
+#     "$IDE" --install-extension "$ext"
 #   done
-# anysphere.* ship with Cursor.
+# anysphere.* ship with Cursor; other IDEs fail to install them.
 anthropic.claude-code@2.1.278
 anysphere.cpptools@2.0.2
 anysphere.cursorpyright@1.0.12

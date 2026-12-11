@@ -124,8 +124,7 @@ if run_section apps; then
 	sudo apt install -y "$CURSOR_DEB"
 	rm -f "$CURSOR_DEB"
 	curl https://cursor.com/install -fsS | bash # cursor-agent CLI
-	mkdir -p "$HOME/.config/Cursor/User"
-	cp "$HERE/cursor/keybindings.json" "$HOME/.config/Cursor/User/keybindings.json"
+	python3 "$HERE/ide/install.py" cursor
 
 	# Per-terminal bash history so Up recalls only this terminal's commands
 	# (including Cursor). Idempotent: skipped if already present.
