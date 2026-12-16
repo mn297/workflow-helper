@@ -332,3 +332,363 @@ fi
 if [ -f /usr/share/doc/fzf/examples/completion.bash ]; then
 	source /usr/share/doc/fzf/examples/completion.bash
 fi
+
+
+# gfx: graphics audit. With no part named, it prints both reports.
+#   gfx [stack|gpu] [--sudo]
+#   stack   OS, display manager, login sessions, compositor, display sockets (gfxcheck)
+#   gpu     GPUs, VRAM/GTT use, OpenGL and Vulkan devices (gfxcheck_gpu)
+#   --sudo  adds socket owners, kernel memory logs and AMD GEM allocations
+# Drop the old `alias gfx=gfxcheck` first: on re-source, bash would expand it
+# and define the function below as gfxcheck instead.
+unalias gfx 2>/dev/null
+gfx() {
+    local part=all sudo= arg
+    for arg in "$@"; do
+        case "$arg" in
+            stack | gpu) part=$arg ;;
+            --sudo) sudo=--sudo ;;
+            *)
+                echo "usage: gfx [stack|gpu] [--sudo]" >&2
+                return 2
+                ;;
+        esac
+    done
+    case "$part" in
+        stack) gfxcheck $sudo ;;
+        gpu) gfxcheck_gpu $sudo ;;
+        all)
+            gfxcheck $sudo
+            gfxcheck_gpu $sudo
+            ;;
+    esac
+}
+
+gfxcheck() {
+    local sid seat_type seat_de dm dir
+    local cyan='\033[1;36m'
+    local green='\033[1;32m'
+    local yellow='\033[1;33m'
+    local reset='\033[0m'
+
+    printf "\n${cyan}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${reset}\n"
+    printf "${cyan}       LINUX GRAPHICS STACK AUDIT          ${reset}\n"
+    printf "${cyan}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${reset}\n"
+
+    printf "\n${green}[1] OPERATING SYSTEM${reset}\n"
+    grep '^PRETTY_NAME=' /etc/os-release
+    uname -r
+
+    printf "\n${green}[2] ENVIRONMENT VARIABLES (hints only)${reset}\n"
+    printf "XDG_CURRENT_DESKTOP : %s\n" "${XDG_CURRENT_DESKTOP:-unset}"
+    printf "DESKTOP_SESSION     : %s\n" "${DESKTOP_SESSION:-unset}"
+    printf "XDG_SESSION_TYPE    : %s\n" "${XDG_SESSION_TYPE:-unset}"
+    printf "XDG_SESSION_ID      : %s\n" "${XDG_SESSION_ID:-unset}"
+    printf "WAYLAND_DISPLAY     : %s\n" "${WAYLAND_DISPLAY:-unset}"
+    printf "DISPLAY             : %s\n" "${DISPLAY:-unset}"
+
+    printf "\n${green}[3] DISPLAY MANAGER${reset}\n"
+    systemctl show display-manager.service \
+        -p Id -p ActiveState -p SubState -p FragmentPath
+
+    if [ -f /etc/X11/default-display-manager ]; then
+        cat /etc/X11/default-display-manager
+    fi
+
+    printf "\n${green}[4] ALL LOGIN SESSIONS${reset}\n"
+    loginctl list-sessions --no-pager
+
+    loginctl list-sessions --no-legend --no-pager |
+        awk '{print $1}' |
+        while read -r sid; do
+            printf "\n--- Session %s ---\n" "$sid"
+            loginctl show-session "$sid" \
+                -p Name -p Type -p Desktop \
+                -p Class -p Active -p Remote \
+                -p State -p Seat -p Service -p Leader
+        done
+
+    printf "\n${green}[5] ACTIVE LOCAL SEAT${reset}\n"
+    loginctl seat-status seat0 --no-pager
+
+    sid=$(loginctl show-seat seat0 \
+        -p ActiveSession --value 2>/dev/null)
+
+    seat_type="unknown"
+    seat_de="unknown"
+
+    if [ -n "$sid" ]; then
+        seat_type=$(loginctl show-session "$sid" \
+            -p Type --value 2>/dev/null)
+        seat_de=$(loginctl show-session "$sid" \
+            -p Desktop --value 2>/dev/null)
+    fi
+
+    printf "\nActive session : %s\n" "${sid:-unknown}"
+    printf "Session type   : %s\n" "${seat_type:-unknown}"
+    printf "Desktop        : %s\n" "${seat_de:-unknown}"
+
+    printf "\n${green}[6] RUNNING GRAPHICS PROCESSES${reset}\n"
+    ps -ww -eo user,pid,ppid,comm,args |
+        awk 'NR==1 || $4 ~ /^(Xorg|Xwayland|X|Xvfb|Xvnc|gnome-shell|mutter|kwin_wayland|kwin_x11|cosmic-comp|xfwm4|sway|Hyprland|weston|cinnamon|marco|openbox|i3|niri|labwc|wayfire|river|gdm3|gdm|sddm|lightdm|cosmic-greeter)$/'
+
+    printf "\n${green}[7] ACTUAL DISPLAY SOCKETS${reset}\n"
+
+    if [ "${1:-}" = "--sudo" ]; then
+        sudo ss -xlp | grep -E 'wayland-[0-9]+|[.]X11-unix/'
+    else
+        ss -xlp | grep -E 'wayland-[0-9]+|[.]X11-unix/'
+    fi
+
+    printf "\n${green}[8] AVAILABLE DESKTOP SESSIONS${reset}\n"
+
+    for dir in /usr/share/xsessions /usr/share/wayland-sessions; do
+        printf "\n%s:\n" "$dir"
+        if [ -d "$dir" ]; then
+            ls -1 "$dir"
+        else
+            printf "(directory not present)\n"
+        fi
+    done
+
+    printf "\n${green}[9] INSTALLED GRAPHICS PACKAGES${reset}\n"
+
+    if command -v dpkg-query >/dev/null 2>&1; then
+        dpkg-query -W \
+            -f='${db:Status-Abbrev} ${binary:Package} ${Version}\n' \
+            2>/dev/null |
+            awk '$1=="ii"' |
+            grep -Ei 'gnome-shell|gnome-session|plasma-desktop|plasma-workspace|cosmic-session|cosmic-comp|xfce4-session|cinnamon-session|gdm3|sddm|lightdm|cosmic-greeter|xserver-xorg-core|xwayland|mutter|kwin'
+    else
+        printf "Package check currently supports Debian-based systems.\n"
+    fi
+
+    printf "\n${green}[10] GRAPHICAL STACK DIAGRAM${reset}\n\n"
+
+    dm=$(systemctl show display-manager.service \
+        -p Id --value 2>/dev/null)
+
+    printf "  Display manager : %s\n" "${dm:-unknown}"
+    printf "          │ launches session\n"
+    printf "          ▼\n"
+    printf "  Desktop         : %s\n" "${seat_de:-unknown}"
+    printf "  Session type    : %s\n\n" "${seat_type:-unknown}"
+
+    case "$seat_type" in
+        wayland)
+            cat <<'EOF'
+  ┌─────────────────┐   ┌─────────────────┐
+  │ Native Wayland  │   │ Legacy X11 apps │
+  │      apps       │   └────────┬────────┘
+  └────────┬────────┘            │
+           │             ┌───────▼─────────┐
+           │             │    XWayland     │
+           │             │  (if running)   │
+           │             └───────┬─────────┘
+           │                     │
+           ▼                     ▼
+  ┌───────────────────────────────────────┐
+  │          WAYLAND COMPOSITOR           │
+  │   Mutter / KWin / cosmic-comp / etc.  │
+  └──────────────────┬────────────────────┘
+                     │
+  ┌──────────────────▼────────────────────┐
+  │          Linux kernel / DRM           │
+  │              GPU driver               │
+  └──────────────────┬────────────────────┘
+                     │
+                     ▼
+                  DISPLAY
+EOF
+            printf "\n${green}LOGIND REPORTS: WAYLAND${reset}\n"
+            ;;
+        x11)
+            cat <<'EOF'
+  ┌───────────────────────────────────────┐
+  │             Applications              │
+  └──────────────────┬────────────────────┘
+                     │
+  ┌──────────────────▼────────────────────┐
+  │      Window manager / compositor      │
+  │       Mutter / KWin / Xfwm4 / etc.     │
+  └──────────────────┬────────────────────┘
+                     │
+  ┌──────────────────▼────────────────────┐
+  │              XORG SERVER              │
+  └──────────────────┬────────────────────┘
+                     │
+  ┌──────────────────▼────────────────────┐
+  │          Linux kernel / DRM           │
+  │              GPU driver               │
+  └──────────────────┬────────────────────┘
+                     │
+                     ▼
+                  DISPLAY
+EOF
+            printf "\n${yellow}LOGIND REPORTS: X11${reset}\n"
+            ;;
+        *)
+            printf "${yellow}No confirmed Wayland/X11 seat0 session.${reset}\n"
+            printf "Inspect processes and sockets above.\n"
+            ;;
+    esac
+
+    printf "\n${cyan}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${reset}\n"
+    printf "Cross-check logind against processes and sockets.\n"
+    printf "XWayland does NOT imply a native X11 desktop.\n"
+    printf "${cyan}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${reset}\n\n"
+}
+
+gfxcheck_gpu() {
+    local card dev name driver pci vendor
+    local kind total used pct busy connector
+    local minor debugfile
+    local cyan='\033[1;36m'
+    local green='\033[1;32m'
+    local reset='\033[0m'
+
+    printf "\n${cyan}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${reset}\n"
+    printf "${cyan}       GPU & GRAPHICS MEMORY AUDIT         ${reset}\n"
+    printf "${cyan}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${reset}\n"
+
+    printf "\n${green}[GPU 1] HARDWARE & DRIVERS${reset}\n"
+    lspci -nnk | grep -EA4 'VGA|3D controller|Display controller'
+
+    printf "\n${green}[GPU 2] SYSTEM RAM & SWAP${reset}\n"
+    free -h
+
+    printf "\n${green}[GPU 3] DRM GPU MEMORY & UTILIZATION${reset}\n"
+
+    for card in /sys/class/drm/card[0-9]*; do
+        name=$(basename "$card")
+
+        case "$name" in
+            *-*) continue ;;
+        esac
+
+        dev="$card/device"
+        [ -e "$dev/vendor" ] || continue
+
+        driver=$(basename "$(readlink -f "$dev/driver")")
+        pci=$(basename "$(readlink -f "$dev")")
+        vendor=$(cat "$dev/vendor")
+
+        printf "\n${cyan}┌─ %s | %s | %s${reset}\n" "$name" "$pci" "$driver"
+        lspci -s "$pci"
+
+        case "$vendor" in
+            0x1002) echo "Vendor: AMD" ;;
+            0x10de) echo "Vendor: NVIDIA" ;;
+            0x8086) echo "Vendor: Intel" ;;
+        esac
+
+        for kind in vram vis_vram gtt; do
+            [ -r "$dev/mem_info_${kind}_total" ] || continue
+            [ -r "$dev/mem_info_${kind}_used" ] || continue
+
+            total=$(cat "$dev/mem_info_${kind}_total")
+            used=$(cat "$dev/mem_info_${kind}_used")
+
+            pct=$(awk -v u="$used" -v t="$total" \
+                'BEGIN {printf "%.1f", (t>0 ? u/t*100 : 0)}')
+
+            printf "\n  %-12s %s / %s (%s%%)\n" \
+                "$kind" \
+                "$(numfmt --to=iec-i --suffix=B "$used")" \
+                "$(numfmt --to=iec-i --suffix=B "$total")" \
+                "$pct"
+
+            awk -v p="$pct" 'BEGIN {
+                printf "  ["
+                for(i=0;i<30;i++)
+                    printf "%s", (i<p*30/100 ? "█" : "░")
+                printf "]\n"
+            }'
+        done
+
+        if [ -r "$dev/gpu_busy_percent" ]; then
+            busy=$(cat "$dev/gpu_busy_percent")
+            printf "\n  GPU utilization : %s%%\n" "$busy"
+        fi
+
+        if [ -r "$dev/mem_busy_percent" ]; then
+            printf "  Memory activity : %s%%\n" \
+                "$(cat "$dev/mem_busy_percent")"
+        fi
+
+        if [ -r "$dev/boot_vga" ]; then
+            printf "  Boot VGA        : %s\n" \
+                "$(cat "$dev/boot_vga")"
+        fi
+
+        printf "\n  Display connectors:\n"
+
+        find /sys/class/drm -maxdepth 1 \
+            -name "$name-*" -print |
+        sort | while read -r connector; do
+            [ -r "$connector/status" ] || continue
+            printf "    %-24s %s\n" \
+                "$(basename "$connector")" \
+                "$(cat "$connector/status")"
+        done
+
+        if [ "$driver" = "amdgpu" ] &&
+           [ "${1:-}" = "--sudo" ]; then
+
+            minor=$(cut -d: -f2 "$card/dev")
+            debugfile="/sys/kernel/debug/dri/$minor/amdgpu_gem_info"
+
+            printf "\n  AMD process memory allocations:\n"
+            sudo cat "$debugfile" 2>/dev/null ||
+                echo "  GEM information unavailable."
+        fi
+
+        printf "${cyan}└─────────────────────────────────────────${reset}\n"
+    done
+
+    printf "\n${green}[GPU 4] NVIDIA VRAM & UTILIZATION${reset}\n"
+
+    if command -v nvidia-smi >/dev/null 2>&1; then
+        nvidia-smi
+
+        printf "\nNVIDIA memory summary (MiB):\n"
+        nvidia-smi \
+            --query-gpu=index,name,memory.total,memory.used,memory.free,utilization.gpu \
+            --format=csv
+    else
+        echo "nvidia-smi unavailable."
+    fi
+
+    printf "\n${green}[GPU 5] OPENGL RENDERER${reset}\n"
+
+    if command -v glxinfo >/dev/null 2>&1; then
+        glxinfo -B 2>/dev/null ||
+            echo "Cannot access OpenGL display."
+    else
+        echo "glxinfo unavailable."
+    fi
+
+    printf "\n${green}[GPU 6] VULKAN DEVICES${reset}\n"
+
+    if command -v vulkaninfo >/dev/null 2>&1; then
+        vulkaninfo --summary 2>/dev/null
+    else
+        echo "vulkaninfo unavailable."
+    fi
+
+    printf "\n${green}[GPU 7] FIRMWARE MEMORY RESERVATIONS${reset}\n"
+
+    if [ "${1:-}" = "--sudo" ]; then
+        sudo dmesg |
+            grep -Ei 'amdgpu.*(VRAM|GTT|RAM)|stolen memory|DVMT|UMA' |
+            tail -40
+    else
+        echo "Run gfx --sudo for kernel logs and AMD GEM allocations."
+    fi
+
+    printf "\n${cyan}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${reset}\n"
+    echo "VRAM and visible VRAM overlap; do not add them."
+    echo "GTT capacity is not guaranteed available physical RAM."
+    echo "Boot VGA is not necessarily the active renderer."
+    printf "${cyan}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${reset}\n"
+}
